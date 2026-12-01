@@ -1,0 +1,2030 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Player Pack Simulator Game</title>
+  <style>
+    :root {
+      --bg-1: #07111f;
+      --bg-2: #10192c;
+      --panel: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f8fbff;
+      --muted: rgba(248, 251, 255, 0.72);
+      --accent: #7cf1d7;
+      --shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
+      --radius: 24px;
+      --font: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: var(--font);
+      color: var(--text);
+      background:
+        radial-gradient(circle at top, rgba(116, 255, 227, 0.15), transparent 26%),
+        radial-gradient(circle at bottom right, rgba(255, 206, 107, 0.13), transparent 24%),
+        linear-gradient(135deg, var(--bg-1), #0b1325 48%, var(--bg-2));
+    }
+
+    body {
+      padding: 24px;
+    }
+
+    .app {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      gap: 24px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+
+    .hero-grid,
+    .main-grid {
+      display: grid;
+      gap: 24px;
+    }
+
+    .hero-grid {
+      grid-template-columns: 1.5fr 0.9fr;
+    }
+
+    .main-grid {
+      grid-template-columns: 1.2fr 0.8fr;
+    }
+
+    .hero,
+    .notice,
+    .store,
+    .opening,
+    .tabs-panel,
+    .metric {
+      padding: 24px;
+    }
+
+    .eyebrow {
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    .hero h1 {
+      font-size: clamp(30px, 4vw, 46px);
+      line-height: 1.05;
+      font-weight: 900;
+      max-width: 760px;
+    }
+
+    .hero p {
+      margin-top: 14px;
+      max-width: 760px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .stats {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card,
+    .mini-box,
+    .metric {
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.18);
+      border-radius: 20px;
+    }
+
+    .stat-card {
+      padding: 14px;
+    }
+
+    .stat-label {
+      color: rgba(248, 251, 255, 0.64);
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .notice {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .notice .label {
+      color: rgba(248, 251, 255, 0.62);
+      font-size: 13px;
+    }
+
+    .notice .message {
+      margin-top: 10px;
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+
+    .progress-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .progress {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #67f0ce, #8dcfff, #ffe38f);
+      transition: width 0.3s ease;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .button-row.tight button {
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 16px;
+      padding: 12px 16px;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform 0.18s ease, opacity 0.18s ease, background 0.18s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #79f0da, #70bcff);
+      color: #062132;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-danger {
+      background: rgba(255, 107, 122, 0.16);
+      color: #ffdce0;
+      border: 1px solid rgba(255, 107, 122, 0.24);
+    }
+
+    .store h2,
+    .opening h2,
+    .tabs-header h2 {
+      font-size: 26px;
+      font-weight: 900;
+      margin-bottom: 18px;
+    }
+
+    .pack-grid,
+    .card-grid,
+    .metrics-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .pack-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pack {
+      position: relative;
+      overflow: hidden;
+      min-height: 270px;
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .pack.selected {
+      outline: 2px solid rgba(124, 241, 215, 0.9);
+      outline-offset: 0;
+    }
+
+    .pack::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(0,0,0,0.2));
+      pointer-events: none;
+    }
+
+    .pack-inner,
+    .opening-stage-inner {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 999px;
+      padding: 7px 12px;
+      background: rgba(255, 255, 255, 0.12);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .pack-price {
+      font-size: 30px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .pack-flair {
+      color: rgba(248, 251, 255, 0.76);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .mini-box {
+      padding: 12px;
+    }
+
+    .mini-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(248, 251, 255, 0.6);
+      margin-bottom: 5px;
+    }
+
+    .mini-value {
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .opening {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .opening-stage {
+      min-height: 560px;
+      border-radius: 28px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      padding: 24px;
+      overflow: auto;
+    }
+
+    .opening-stage-inner {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-shell {
+      width: min(100%, 940px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      align-items: center;
+      text-align: center;
+    }
+
+    .player-card {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      min-height: 430px;
+      border-radius: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 18px;
+      box-shadow: 0 24px 65px rgba(0, 0, 0, 0.38);
+      animation: reveal 0.42s ease;
+    }
+
+    @keyframes reveal {
+      from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .player-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at top right, rgba(255,255,255,0.24), transparent 32%),
+        radial-gradient(circle at bottom left, rgba(255,255,255,0.12), transparent 28%);
+      pointer-events: none;
+    }
+
+    .player-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px);
+      background-size: 24px 24px;
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .card-body {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .card-top,
+    .card-bottom,
+    .card-name-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-rating {
+      font-size: 42px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .card-position {
+      color: rgba(255, 255, 255, 0.82);
+      font-weight: 700;
+      margin-top: 6px;
+    }
+
+    .rarity-pill {
+      border-radius: 999px;
+      padding: 9px 14px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    .avatar-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+    }
+
+    .avatar {
+      position: relative;
+      width: 154px;
+      height: 154px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 52px;
+      font-weight: 900;
+      color: rgba(9, 18, 35, 0.75);
+      box-shadow: 0 0 90px rgba(255, 255, 255, 0.22);
+    }
+
+    .avatar::after {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      border-radius: inherit;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+    }
+
+    .avatar.has-photo {
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .avatar.has-photo img {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: inherit;
+    }
+
+    .avatar-fallback {
+      position: relative;
+      z-index: 0;
+    }
+
+    .card-name-row {
+      align-items: flex-start;
+    }
+
+    .card-name {
+      font-size: 22px;
+      font-weight: 900;
+      line-height: 1.2;
+      text-align: left;
+    }
+
+    .stars {
+      letter-spacing: 0.12em;
+      color: #ffe27f;
+      white-space: nowrap;
+    }
+
+    .card-info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.86);
+    }
+
+    .card-info {
+      border-radius: 18px;
+      background: rgba(0, 0, 0, 0.2);
+      padding: 11px 12px;
+      text-align: left;
+    }
+
+    .card-info.value {
+      color: #caf7d2;
+      font-weight: 800;
+    }
+
+    .empty-open {
+      width: min(100%, 320px);
+      min-height: 430px;
+      border-radius: 30px;
+      padding: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      box-shadow: 0 24px 65px rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .empty-open .pack-icon {
+      font-size: 54px;
+      margin-bottom: 12px;
+    }
+
+    .empty-open .title {
+      font-size: 29px;
+      font-weight: 900;
+      line-height: 1.15;
+    }
+
+    .empty-open .subtitle {
+      margin-top: 10px;
+      color: rgba(248, 251, 255, 0.78);
+      line-height: 1.55;
+    }
+
+    .pack-origin {
+      color: rgba(248, 251, 255, 0.74);
+      font-size: 14px;
+    }
+
+    .opening-results {
+      width: 100%;
+      display: grid;
+      gap: 16px;
+    }
+
+    .opening-featured {
+      display: grid;
+      gap: 16px;
+      justify-items: center;
+    }
+
+    .opening-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      width: 100%;
+    }
+
+    .opening-mini-card {
+      display: grid;
+      grid-template-columns: 58px 1fr;
+      gap: 12px;
+      align-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(0, 0, 0, 0.18);
+      border-radius: 18px;
+      padding: 10px;
+      text-align: left;
+    }
+
+    .opening-mini-avatar {
+      position: relative;
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      color: rgba(9, 18, 35, 0.85);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+    }
+
+    .opening-mini-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .opening-mini-name {
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.3;
+      margin-bottom: 4px;
+    }
+
+    .opening-mini-sub {
+      color: rgba(248, 251, 255, 0.72);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .opening-pack-copy {
+      color: rgba(248, 251, 255, 0.72);
+      font-size: 14px;
+      line-height: 1.5;
+      max-width: 720px;
+    }
+
+    .tabs-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .tab-buttons {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tab-button.active {
+      background: linear-gradient(135deg, rgba(121,240,218,0.32), rgba(112,188,255,0.28));
+      color: white;
+      border: 1px solid rgba(124, 241, 215, 0.35);
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .empty-state {
+      border-radius: 24px;
+      padding: 50px 24px;
+      text-align: center;
+      border: 1px dashed rgba(255, 255, 255, 0.18);
+      color: rgba(248, 251, 255, 0.68);
+      background: rgba(0, 0, 0, 0.18);
+    }
+
+    .card-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      max-height: 680px;
+      overflow: auto;
+      padding-right: 6px;
+    }
+
+    .collection-item {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .item-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .market-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .market-stack {
+      display: grid;
+      gap: 22px;
+    }
+
+    .market-block {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 22px;
+      padding: 18px;
+      background: rgba(0, 0, 0, 0.18);
+    }
+
+    .market-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .market-title {
+      font-size: 20px;
+      font-weight: 900;
+    }
+
+    .market-subtitle {
+      color: rgba(248, 251, 255, 0.66);
+      font-size: 13px;
+      line-height: 1.45;
+      margin-top: 4px;
+    }
+
+    .market-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .price-chip {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 6px 12px;
+      background: rgba(121, 240, 218, 0.14);
+      border: 1px solid rgba(121, 240, 218, 0.22);
+      color: #cffff1;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .tiny-copy {
+      color: rgba(248, 251, 255, 0.62);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .metric {
+      padding: 18px;
+    }
+
+    .metric-label {
+      font-size: 13px;
+      color: rgba(248, 251, 255, 0.62);
+      margin-bottom: 8px;
+    }
+
+    .metric-value {
+      font-size: 28px;
+      font-weight: 900;
+      line-height: 1.15;
+    }
+
+    .metrics-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .footer-note {
+      font-size: 12px;
+      color: rgba(248, 251, 255, 0.56);
+    }
+
+    .pack-street {
+      background: linear-gradient(135deg, #1f2d42, #1b2230 50%, #111621);
+    }
+
+    .pack-pro {
+      background: linear-gradient(135deg, #053a5a, #145f80 50%, #10213d);
+    }
+
+    .pack-elite {
+      background: linear-gradient(135deg, #2d1550, #53237f 52%, #34154f);
+    }
+
+    .pack-legend {
+      background: linear-gradient(135deg, #5e3700, #976300 50%, #5c2504);
+    }
+
+    .rarity-common {
+      background: linear-gradient(135deg, rgba(84, 99, 121, 0.95), rgba(53, 61, 79, 0.94));
+    }
+
+    .rarity-rare {
+      background: linear-gradient(135deg, rgba(16, 112, 159, 0.96), rgba(11, 63, 123, 0.96));
+    }
+
+    .rarity-elite {
+      background: linear-gradient(135deg, rgba(92, 40, 140, 0.96), rgba(58, 17, 113, 0.96));
+    }
+
+    .rarity-icon {
+      background: linear-gradient(135deg, rgba(166, 112, 8, 0.96), rgba(111, 66, 10, 0.96));
+    }
+
+    .rarity-mythic {
+      background: linear-gradient(135deg, rgba(178, 41, 92, 0.96), rgba(113, 18, 57, 0.96));
+    }
+
+    @media (max-width: 1180px) {
+      .hero-grid,
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stats,
+      .metrics-grid,
+      .market-metrics,
+      .card-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .pack-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .opening-mini-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      body {
+        padding: 14px;
+      }
+
+      .hero,
+      .notice,
+      .store,
+      .opening,
+      .tabs-panel,
+      .metric {
+        padding: 18px;
+      }
+
+      .stats,
+      .metrics-grid,
+      .market-metrics,
+      .card-grid,
+      .item-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .tabs-header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .market-heading {
+        flex-direction: column;
+      }
+
+      .button-row,
+      .tab-buttons {
+        width: 100%;
+      }
+
+      .button-row button,
+      .tab-buttons button {
+        flex: 1;
+      }
+
+      .opening-stage {
+        min-height: 500px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="hero-grid">
+      <div class="panel hero">
+        <div class="eyebrow">Fantasy Football Card Simulator</div>
+        <h1>Mở pack cầu thủ và xây bộ sưu tập trong mơ</h1>
+        <p>Bắt đầu với ngân sách cơ bản, săn các thẻ hiếm, đăng bán thẻ giá cao rồi tiếp tục đầu tư vào pack xịn hơn.</p>
+
+        <div class="stats">
+          <div class="stat-card">
+            <div class="stat-label">Số dư</div>
+            <div class="stat-value" id="stat-money">0 đ</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Đã mở</div>
+            <div class="stat-value" id="stat-opened">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Đã bán</div>
+            <div class="stat-value" id="stat-sold">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Thẻ top</div>
+            <div class="stat-value" id="stat-best-card">Chưa có</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel notice">
+        <div>
+          <div class="label">Thông báo hệ thống</div>
+          <div class="message" id="message-box">Đang tải trò chơi...</div>
+        </div>
+
+        <div>
+          <div class="progress-row">
+            <span>Tiến độ bộ sưu tập</span>
+            <span id="collection-count">0 thẻ</span>
+          </div>
+          <div class="progress">
+            <div class="progress-bar" id="collection-progress"></div>
+          </div>
+          <div class="button-row" style="margin-top: 14px;">
+            <button class="btn-secondary" id="quick-sell-btn">Bán toàn bộ thẻ đã đăng</button>
+            <button class="btn-danger" id="reset-btn">Reset</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="main-grid">
+      <div class="panel store">
+        <h2>Cửa hàng pack</h2>
+        <div class="pack-grid" id="pack-grid"></div>
+      </div>
+
+      <div class="panel opening">
+        <h2>Màn hình mở pack</h2>
+        <div class="opening-stage">
+          <div class="opening-stage-inner" id="opening-stage"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel tabs-panel">
+      <div class="tabs-header">
+        <h2>Bộ sưu tập và chợ giao dịch</h2>
+        <div class="tab-buttons">
+          <button class="btn-secondary tab-button active" data-tab="collection">Bộ sưu tập</button>
+          <button class="btn-secondary tab-button" data-tab="market">Đăng bán</button>
+        </div>
+      </div>
+
+      <div class="tab-content active" id="tab-collection">
+        <div id="collection-view"></div>
+      </div>
+
+      <div class="tab-content" id="tab-market">
+        <div id="market-view"></div>
+      </div>
+    </section>
+
+    <section class="metrics-grid" id="footer-metrics"></section>
+    <div class="footer-note">File này chạy trực tiếp bằng trình duyệt, không cần React, npm hay bước build nào.</div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "pack-sim-v3";
+    const PACK_SIZE = 10;
+    const AI_MARKET_SIZE = 8;
+    const AUTO_MARKET_INTERVAL = 14000;
+    const sellerNames = ["Bot Nguyen", "Scout 24H", "Market AI", "Trader Pro", "Club Agent", "Pack Hunter", "Auto Dealer"];
+
+    const rarityConfig = {
+      Common: { label: "Thuong", className: "rarity-common", stars: 1, short: "C" },
+      Rare: { label: "Hiem", className: "rarity-rare", stars: 2, short: "R" },
+      Elite: { label: "Tinh Anh", className: "rarity-elite", stars: 3, short: "E" },
+      Icon: { label: "Bieu Tuong", className: "rarity-icon", stars: 4, short: "I" },
+      Mythic: { label: "Than Thoai", className: "rarity-mythic", stars: 5, short: "M" }
+    };
+
+    const packs = [
+      {
+        id: "street",
+        name: "Street Scout Pack",
+        price: 25000,
+        minOverall: 68,
+        maxOverall: 83,
+        flair: "10 the mot lan, da phan la the pho thong de ban khoi dong.",
+        themeClass: "pack-street",
+        cardsPerPack: PACK_SIZE,
+        rarityWeights: { Common: 78, Rare: 16, Elite: 4.8, Icon: 1, Mythic: 0.2 }
+      },
+      {
+        id: "pro",
+        name: "Pro Match Pack",
+        price: 85000,
+        minOverall: 74,
+        maxOverall: 89,
+        flair: "10 the voi 1 o cuoi co co hoi ra the tot hon ro ret.",
+        themeClass: "pack-pro",
+        cardsPerPack: PACK_SIZE,
+        rarityWeights: { Common: 57, Rare: 26, Elite: 12, Icon: 4, Mythic: 1 }
+      },
+      {
+        id: "elite",
+        name: "Elite Spotlight Pack",
+        price: 220000,
+        minOverall: 80,
+        maxOverall: 95,
+        flair: "10 the choi lon, ti le ra Elite va Icon tot hon.",
+        themeClass: "pack-elite",
+        cardsPerPack: PACK_SIZE,
+        rarityWeights: { Common: 36, Rare: 28, Elite: 22, Icon: 10, Mythic: 4 }
+      },
+      {
+        id: "legend",
+        name: "Legend Royal Pack",
+        price: 650000,
+        minOverall: 86,
+        maxOverall: 99,
+        flair: "10 the cao cap, day la noi the dat gia xuat hien nhieu nhat.",
+        themeClass: "pack-legend",
+        cardsPerPack: PACK_SIZE,
+        rarityWeights: { Common: 16, Rare: 24, Elite: 26, Icon: 22, Mythic: 12 }
+      }
+    ];
+
+    const players = [
+      { name: "Cristiano Ronaldo", wikiTitle: "Cristiano Ronaldo", nation: "Bo Dao Nha", position: "ST", club: "Al Nassr", face: "CR", aura: "linear-gradient(135deg, #43e97b, #f9f871)", baseOverall: 91, pullWeight: 1.6, valueFactor: 1.55 },
+      { name: "Lionel Messi", wikiTitle: "Lionel Messi", nation: "Argentina", position: "RW", club: "Inter Miami", face: "LM", aura: "linear-gradient(135deg, #74ebd5, #d2f4ff)", baseOverall: 92, pullWeight: 1.5, valueFactor: 1.58 },
+      { name: "Kylian Mbappe", wikiTitle: "Kylian Mbappe", nation: "Phap", position: "ST", club: "Real Madrid", face: "KM", aura: "linear-gradient(135deg, #8fb8ff, #d3f5ff)", baseOverall: 92, pullWeight: 1.8, valueFactor: 1.62 },
+      { name: "Erling Haaland", wikiTitle: "Erling Haaland", nation: "Na Uy", position: "ST", club: "Man City", face: "EH", aura: "linear-gradient(135deg, #ffe08c, #fff7cf)", baseOverall: 91, pullWeight: 1.9, valueFactor: 1.54 },
+      { name: "Kevin De Bruyne", wikiTitle: "Kevin De Bruyne", nation: "Bi", position: "CM", club: "Man City", face: "KDB", aura: "linear-gradient(135deg, #ffcc80, #fff1b8)", baseOverall: 90, pullWeight: 2.4, valueFactor: 1.35 },
+      { name: "Virgil van Dijk", wikiTitle: "Virgil van Dijk", nation: "Ha Lan", position: "CB", club: "Liverpool", face: "VD", aura: "linear-gradient(135deg, #ff9a9e, #fad0c4)", baseOverall: 89, pullWeight: 2.8, valueFactor: 1.28 },
+      { name: "Jude Bellingham", wikiTitle: "Jude Bellingham", nation: "Anh", position: "CAM", club: "Real Madrid", face: "JB", aura: "linear-gradient(135deg, #f6a6ff, #ffd2d2)", baseOverall: 90, pullWeight: 2.1, valueFactor: 1.4 },
+      { name: "Vinicius Junior", wikiTitle: "Vinicius Junior", nation: "Brazil", position: "LW", club: "Real Madrid", face: "VJ", aura: "linear-gradient(135deg, #f8a1ff, #ffd8b5)", baseOverall: 90, pullWeight: 2.3, valueFactor: 1.38 },
+      { name: "Harry Kane", wikiTitle: "Harry Kane", nation: "Anh", position: "ST", club: "Bayern Munich", face: "HK", aura: "linear-gradient(135deg, #ffb199, #ffecd2)", baseOverall: 90, pullWeight: 2.6, valueFactor: 1.32 },
+      { name: "Rodri", wikiTitle: "Rodri", nation: "Tay Ban Nha", position: "CDM", club: "Man City", face: "RO", aura: "linear-gradient(135deg, #96fbc4, #f9f586)", baseOverall: 89, pullWeight: 3.0, valueFactor: 1.24 },
+      { name: "Pedri", wikiTitle: "Pedri", nation: "Tay Ban Nha", position: "CM", club: "Barcelona", face: "PE", aura: "linear-gradient(135deg, #89f7fe, #66a6ff)", baseOverall: 88, pullWeight: 3.7, valueFactor: 1.2 },
+      { name: "Lamine Yamal", wikiTitle: "Lamine Yamal", nation: "Tay Ban Nha", position: "RW", club: "Barcelona", face: "LY", aura: "linear-gradient(135deg, #ffb5e8, #ffe29f)", baseOverall: 87, pullWeight: 3.4, valueFactor: 1.26 },
+      { name: "Mohamed Salah", wikiTitle: "Mohamed Salah", nation: "Ai Cap", position: "RW", club: "Liverpool", face: "MS", aura: "linear-gradient(135deg, #ff9966, #ffefba)", baseOverall: 90, pullWeight: 2.7, valueFactor: 1.31 },
+      { name: "Son Heung-min", wikiTitle: "Son Heung-min", nation: "Han Quoc", position: "LW", club: "Tottenham Hotspur", face: "SH", aura: "linear-gradient(135deg, #cfd9df, #e2ebf0)", baseOverall: 88, pullWeight: 3.8, valueFactor: 1.18 },
+      { name: "Neymar Jr", wikiTitle: "Neymar", nation: "Brazil", position: "LW", club: "Al Hilal", face: "NJ", aura: "linear-gradient(135deg, #84fab0, #8fd3f4)", baseOverall: 89, pullWeight: 2.9, valueFactor: 1.36 },
+      { name: "Bukayo Saka", wikiTitle: "Bukayo Saka", nation: "Anh", position: "RW", club: "Arsenal", face: "BS", aura: "linear-gradient(135deg, #a8ff78, #fff6b7)", baseOverall: 87, pullWeight: 4.1, valueFactor: 1.17 },
+      { name: "Florian Wirtz", wikiTitle: "Florian Wirtz", nation: "Duc", position: "CAM", club: "Bayer Leverkusen", face: "FW", aura: "linear-gradient(135deg, #ff9a9e, #fecfef)", baseOverall: 88, pullWeight: 3.9, valueFactor: 1.19 },
+      { name: "Rafael Leao", wikiTitle: "Rafael Leao", nation: "Bo Dao Nha", position: "LW", club: "AC Milan", face: "RL", aura: "linear-gradient(135deg, #43e97b, #f9f871)", baseOverall: 87, pullWeight: 4.3, valueFactor: 1.15 },
+      { name: "Gianluigi Donnarumma", wikiTitle: "Gianluigi Donnarumma", nation: "Y", position: "GK", club: "Paris Saint-Germain", face: "GD", aura: "linear-gradient(135deg, #4facfe, #c2e9fb)", baseOverall: 88, pullWeight: 4.4, valueFactor: 1.12 },
+      { name: "Ronaldinho", wikiTitle: "Ronaldinho", nation: "Brazil", position: "CAM", club: "Icon", face: "RD", aura: "linear-gradient(135deg, #ffe259, #ffa751)", baseOverall: 95, pullWeight: 0.9, valueFactor: 1.84 },
+      { name: "Ronaldo Nazario", wikiTitle: "Ronaldo Nazario", nation: "Brazil", position: "ST", club: "Icon", face: "R9", aura: "linear-gradient(135deg, #ffd86f, #fc6262)", baseOverall: 96, pullWeight: 0.8, valueFactor: 1.95 },
+      { name: "Zinedine Zidane", wikiTitle: "Zinedine Zidane", nation: "Phap", position: "CAM", club: "Icon", face: "ZZ", aura: "linear-gradient(135deg, #d7d2cc, #f3f4f7)", baseOverall: 95, pullWeight: 0.85, valueFactor: 1.88 },
+      { name: "Paolo Maldini", wikiTitle: "Paolo Maldini", nation: "Y", position: "CB", club: "Icon", face: "PM", aura: "linear-gradient(135deg, #f2709c, #ff9472)", baseOverall: 95, pullWeight: 0.9, valueFactor: 1.82 },
+      { name: "Thierry Henry", wikiTitle: "Thierry Henry", nation: "Phap", position: "ST", club: "Icon", face: "TH", aura: "linear-gradient(135deg, #89f7fe, #66a6ff)", baseOverall: 95, pullWeight: 0.92, valueFactor: 1.84 },
+      { name: "Pele", wikiTitle: "Pele", nation: "Brazil", position: "CF", club: "Icon", face: "PL", aura: "linear-gradient(135deg, #fce38a, #f38181)", baseOverall: 97, pullWeight: 0.7, valueFactor: 2.05 },
+      { name: "Diego Maradona", wikiTitle: "Diego Maradona", nation: "Argentina", position: "CAM", club: "Icon", face: "DM", aura: "linear-gradient(135deg, #a1c4fd, #c2e9fb)", baseOverall: 96, pullWeight: 0.78, valueFactor: 1.98 }
+    ];
+
+    const playerIndex = Object.fromEntries(players.map((player) => [player.name, player]));
+    const photoCache = {};
+    const pendingPhotos = new Set();
+    let renderQueued = false;
+    let marketLoopStarted = false;
+
+    const state = {
+      money: 300000,
+      collection: [],
+      selectedPackId: packs[0].id,
+      message: "Chao mung den cua hang the. Moi pack co 10 the, hang hiem rat kho xuat hien.",
+      soldCount: 0,
+      openedCount: 0,
+      opening: null,
+      activeTab: "collection",
+      aiMarket: [],
+      marketDay: 1
+    };
+
+    function formatMoney(value) {
+      return new Intl.NumberFormat("vi-VN", {
+        style: "currency",
+        currency: "VND",
+        maximumFractionDigits: 0
+      }).format(value);
+    }
+
+    function rand(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function weightedRandom(weights) {
+      const entries = Object.entries(weights);
+      const total = entries.reduce((sum, item) => sum + item[1], 0);
+      let roll = Math.random() * total;
+
+      for (const [key, value] of entries) {
+        roll -= value;
+        if (roll <= 0) {
+          return key;
+        }
+      }
+
+      return entries[0][0];
+    }
+
+    function weightedPick(items, getWeight) {
+      const total = items.reduce((sum, item) => sum + Math.max(0.01, getWeight(item)), 0);
+      let roll = Math.random() * total;
+      for (const item of items) {
+        roll -= Math.max(0.01, getWeight(item));
+        if (roll <= 0) {
+          return item;
+        }
+      }
+      return items[items.length - 1];
+    }
+
+    function getSelectedPack() {
+      return packs.find((pack) => pack.id === state.selectedPackId) || packs[0];
+    }
+
+    function getBestCard() {
+      const copy = state.collection.slice();
+      copy.sort((a, b) => (b.value - a.value) || (b.rating - a.rating));
+      return copy[0] || null;
+    }
+
+    function queueRender() {
+      if (renderQueued) {
+        return;
+      }
+
+      renderQueued = true;
+      setTimeout(() => {
+        renderQueued = false;
+        render();
+      }, 30);
+    }
+
+    async function fetchWikipediaPhoto(player) {
+      const queries = [
+        player.wikiTitle || player.name,
+        player.name + " footballer"
+      ];
+
+      for (const query of queries) {
+        const url = "https://en.wikipedia.org/w/api.php?action=query&origin=*&format=json&generator=search&gsrsearch=" +
+          encodeURIComponent(query) +
+          "&gsrlimit=1&prop=pageimages&piprop=thumbnail&pithumbsize=400";
+
+        try {
+          const response = await fetch(url);
+          if (!response.ok) {
+            continue;
+          }
+
+          const data = await response.json();
+          const pages = data.query && data.query.pages ? Object.values(data.query.pages) : [];
+          const pageWithThumb = pages.find((page) => page.thumbnail && page.thumbnail.source);
+          if (pageWithThumb) {
+            return pageWithThumb.thumbnail.source;
+          }
+        } catch (error) {
+          continue;
+        }
+      }
+
+      return "";
+    }
+
+    function getPlayerPhoto(name) {
+      return photoCache[name] || "";
+    }
+
+    function ensurePlayerPhoto(name) {
+      if (!name || photoCache[name] || pendingPhotos.has(name)) {
+        return;
+      }
+
+      const player = playerIndex[name];
+      if (!player) {
+        return;
+      }
+
+      pendingPhotos.add(name);
+      fetchWikipediaPhoto(player)
+        .then((photoUrl) => {
+          if (photoUrl) {
+            photoCache[name] = photoUrl;
+            queueRender();
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          pendingPhotos.delete(name);
+        });
+    }
+
+    function ensureVisiblePhotos() {
+      const visibleNames = new Set();
+      state.collection.slice(0, 20).forEach((card) => visibleNames.add(card.name));
+      state.aiMarket.slice(0, 12).forEach((card) => visibleNames.add(card.name));
+      if (state.opening && Array.isArray(state.opening.cards)) {
+        state.opening.cards.forEach((card) => visibleNames.add(card.name));
+      }
+      visibleNames.forEach((name) => ensurePlayerPhoto(name));
+    }
+
+    function saveState() {
+      const payload = {
+        money: state.money,
+        collection: state.collection,
+        selectedPackId: state.selectedPackId,
+        message: state.message,
+        soldCount: state.soldCount,
+        openedCount: state.openedCount,
+        opening: state.opening,
+        activeTab: state.activeTab,
+        aiMarket: state.aiMarket,
+        marketDay: state.marketDay
+      };
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          refillAiMarket();
+          return;
+        }
+
+        const data = JSON.parse(raw);
+        state.money = typeof data.money === "number" ? data.money : 300000;
+        state.collection = Array.isArray(data.collection) ? data.collection : [];
+        state.selectedPackId = typeof data.selectedPackId === "string" ? data.selectedPackId : packs[0].id;
+        state.message = typeof data.message === "string" ? data.message : state.message;
+        state.soldCount = typeof data.soldCount === "number" ? data.soldCount : 0;
+        state.openedCount = typeof data.openedCount === "number" ? data.openedCount : 0;
+        state.activeTab = data.activeTab === "market" ? "market" : "collection";
+        state.marketDay = typeof data.marketDay === "number" ? data.marketDay : 1;
+
+        if (data.opening && Array.isArray(data.opening.cards)) {
+          state.opening = data.opening;
+        } else {
+          state.opening = null;
+        }
+
+        state.aiMarket = Array.isArray(data.aiMarket) ? data.aiMarket : [];
+        refillAiMarket();
+      } catch (error) {
+        state.aiMarket = [];
+        refillAiMarket();
+      }
+    }
+
+    function getRarityPool(rarity) {
+      if (rarity === "Icon" || rarity === "Mythic") {
+        return players.filter((player) => player.club === "Icon" || player.valueFactor >= 1.5);
+      }
+
+      if (rarity === "Elite") {
+        return players.filter((player) => player.club !== "Icon" || player.valueFactor >= 1.8);
+      }
+
+      return players.filter((player) => player.club !== "Icon");
+    }
+
+    function buildSlotWeights(pack, slotIndex) {
+      const weights = Object.assign({}, pack.rarityWeights);
+
+      if (slotIndex <= 5) {
+        weights.Common *= 1.65;
+        weights.Rare *= 0.65;
+        weights.Elite *= 0.28;
+        weights.Icon *= 0.08;
+        weights.Mythic *= 0.03;
+      } else if (slotIndex <= 7) {
+        weights.Common *= 1.2;
+        weights.Rare *= 0.95;
+        weights.Elite *= 0.55;
+        weights.Icon *= 0.18;
+        weights.Mythic *= 0.07;
+      } else if (slotIndex === 8) {
+        weights.Common *= 0.82;
+        weights.Rare *= 1.15;
+        weights.Elite *= 0.95;
+        weights.Icon *= 0.4;
+        weights.Mythic *= 0.14;
+      } else {
+        weights.Common *= 0.52;
+        weights.Rare *= 1.18;
+        weights.Elite *= 1.32;
+        weights.Icon *= 0.72;
+        weights.Mythic *= 0.28;
+      }
+
+      return weights;
+    }
+
+    function rollPackRarity(pack, slotIndex) {
+      return weightedRandom(buildSlotWeights(pack, slotIndex));
+    }
+
+    function buildCardValue(pack, player, rating, rarity) {
+      const rarityMult = {
+        Common: 0.9,
+        Rare: 1.08,
+        Elite: 1.32,
+        Icon: 1.72,
+        Mythic: 2.18
+      }[rarity];
+
+      const packMult = {
+        street: 0.92,
+        pro: 1.03,
+        elite: 1.16,
+        legend: 1.34
+      }[pack.id];
+
+      const rawValue = (rating * rating * 2.05 + pack.price * 0.18) * rarityMult * player.valueFactor * packMult;
+      return Math.round(rawValue / 100) * 100;
+    }
+
+    function createCard(pack, rarity, slotIndex) {
+      const pool = getRarityPool(rarity);
+      const player = weightedPick(pool, (candidate) => {
+        let weight = candidate.pullWeight;
+
+        if (candidate.club === "Icon" && (rarity === "Icon" || rarity === "Mythic")) {
+          weight *= 1.24;
+        }
+
+        if (candidate.valueFactor >= 1.5 && rarity === "Common") {
+          weight *= 0.35;
+        }
+
+        if (candidate.valueFactor >= 1.8 && rarity === "Rare") {
+          weight *= 0.55;
+        }
+
+        if (slotIndex === 9 && rarity === "Mythic") {
+          weight *= 1.12;
+        }
+
+        return weight;
+      });
+
+      const rarityBonus = { Common: 0, Rare: 2, Elite: 4, Icon: 6, Mythic: 8 }[rarity];
+      const ratingBase = rand(pack.minOverall, pack.maxOverall);
+      const playerInfluence = Math.round((player.baseOverall - 84) * 0.45);
+      const rating = clamp(ratingBase + playerInfluence + rarityBonus, pack.minOverall, 99);
+      const value = buildCardValue(pack, player, rating, rarity);
+
+      return {
+        uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 9),
+        name: player.name,
+        nation: player.nation,
+        position: player.position,
+        club: player.club,
+        rating: rating,
+        rarity: rarity,
+        serial: "#" + rand(1000, 9999),
+        value: value,
+        askPrice: 0,
+        packName: pack.name,
+        aura: player.aura,
+        face: player.face,
+        listed: false
+      };
+    }
+
+    function createPackCards(pack) {
+      const cards = [];
+
+      for (let slotIndex = 0; slotIndex < pack.cardsPerPack; slotIndex += 1) {
+        const rarity = rollPackRarity(pack, slotIndex);
+        cards.push(createCard(pack, rarity, slotIndex));
+      }
+
+      cards.sort((a, b) => {
+        return (b.value - a.value) || (b.rating - a.rating);
+      });
+
+      return cards;
+    }
+
+    function suggestAskPrice(card) {
+      const premium = {
+        Common: 0.94,
+        Rare: 1.02,
+        Elite: 1.08,
+        Icon: 1.16,
+        Mythic: 1.22
+      }[card.rarity];
+
+      return Math.round((card.value * premium) / 100) * 100;
+    }
+
+    function createAiOffer() {
+      const marketPack = weightedPick(packs, (pack) => {
+        return { street: 6, pro: 4, elite: 2.5, legend: 1.3 }[pack.id];
+      });
+
+      const slotIndex = rand(0, PACK_SIZE - 1);
+      const rarity = rollPackRarity(marketPack, slotIndex);
+      const card = createCard(marketPack, rarity, slotIndex);
+
+      return Object.assign({}, card, {
+        uid: "ai-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+        seller: sellerNames[rand(0, sellerNames.length - 1)],
+        askPrice: Math.round(card.value * rand(90, 118) / 100 / 100) * 100
+      });
+    }
+
+    function refillAiMarket() {
+      while (state.aiMarket.length < AI_MARKET_SIZE) {
+        state.aiMarket.push(createAiOffer());
+      }
+
+      if (state.aiMarket.length > AI_MARKET_SIZE) {
+        state.aiMarket = state.aiMarket.slice(0, AI_MARKET_SIZE);
+      }
+    }
+
+    function updateMessage(text) {
+      state.message = text;
+      document.getElementById("message-box").textContent = text;
+    }
+
+    function getOpeningFeaturedCard() {
+      if (!state.opening || !Array.isArray(state.opening.cards) || !state.opening.cards.length) {
+        return null;
+      }
+
+      return state.opening.cards.find((card) => card.uid === state.opening.featuredUid) || state.opening.cards[0];
+    }
+
+    function setOpeningFeatured(uid) {
+      if (!state.opening || !Array.isArray(state.opening.cards)) {
+        return;
+      }
+
+      state.opening.featuredUid = uid;
+      saveState();
+      renderOpeningStage();
+      ensureVisiblePhotos();
+    }
+
+    function openPack(packId) {
+      const pack = packs.find((item) => item.id === packId);
+      if (!pack) {
+        return;
+      }
+
+      if (state.money < pack.price) {
+        updateMessage("Khong du tien de mua pack nay.");
+        saveState();
+        render();
+        return;
+      }
+
+      state.money -= pack.price;
+      state.selectedPackId = pack.id;
+      const cards = createPackCards(pack);
+      state.collection = cards.concat(state.collection);
+      state.opening = {
+        packId: pack.id,
+        packName: pack.name,
+        cards: cards,
+        featuredUid: cards[0].uid
+      };
+      state.openedCount += 1;
+      updateMessage("Ban vua mo 10 the. The noi bat la " + cards[0].name + " " + cards[0].rating + ".");
+
+      rotateAiMarket(2);
+      saveState();
+      render();
+    }
+
+    function toggleList(uid) {
+      state.collection = state.collection.map((card) => {
+        if (card.uid !== uid) {
+          return card;
+        }
+
+        const nextListed = !card.listed;
+        return Object.assign({}, card, {
+          listed: nextListed,
+          askPrice: nextListed ? suggestAskPrice(card) : 0
+        });
+      });
+
+      updateMessage("Da cap nhat trang thai dang ban.");
+      saveState();
+      render();
+    }
+
+    function sellCard(uid) {
+      const card = state.collection.find((item) => item.uid === uid);
+      if (!card) {
+        return;
+      }
+
+      const salePrice = Math.round(card.value * 0.62);
+      state.money += salePrice;
+      state.collection = state.collection.filter((item) => item.uid !== uid);
+      state.soldCount += 1;
+      updateMessage("Ban ngay " + card.name + " va nhan " + formatMoney(salePrice) + ".");
+
+      saveState();
+      render();
+    }
+
+    function quickSellListed() {
+      const listedCards = state.collection.filter((card) => card.listed);
+      if (!listedCards.length) {
+        updateMessage("Chua co the nao duoc dang ban.");
+        saveState();
+        render();
+        return;
+      }
+
+      const total = listedCards.reduce((sum, card) => {
+        return sum + Math.round((card.askPrice || card.value) * 0.82);
+      }, 0);
+
+      state.money += total;
+      state.soldCount += listedCards.length;
+      state.collection = state.collection.filter((card) => !card.listed);
+      updateMessage("Ban nhanh " + listedCards.length + " the da dang va thu ve " + formatMoney(total) + ".");
+
+      saveState();
+      render();
+    }
+
+    function buyAiOffer(uid) {
+      const offer = state.aiMarket.find((item) => item.uid === uid);
+      if (!offer) {
+        return;
+      }
+
+      if (state.money < offer.askPrice) {
+        updateMessage("Khong du tien de mua the tu cho AI.");
+        saveState();
+        render();
+        return;
+      }
+
+      state.money -= offer.askPrice;
+      state.aiMarket = state.aiMarket.filter((item) => item.uid !== uid);
+      state.collection.unshift(Object.assign({}, offer, {
+        uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 9),
+        listed: false,
+        askPrice: 0,
+        packName: "AI Market"
+      }));
+      refillAiMarket();
+      updateMessage("Ban da mua " + offer.name + " tu " + offer.seller + ".");
+
+      saveState();
+      render();
+    }
+
+    function getAiBuyChance(card) {
+      const priceRatio = (card.askPrice || card.value) / Math.max(1, card.value);
+      const rarityBase = {
+        Common: 0.36,
+        Rare: 0.26,
+        Elite: 0.17,
+        Icon: 0.09,
+        Mythic: 0.05
+      }[card.rarity];
+
+      const valuePenalty = clamp(card.value / 190000, 0, 0.22);
+      const pricePenalty = clamp((priceRatio - 1) * 0.26, 0, 0.18);
+      const discountBonus = clamp((1 - priceRatio) * 0.4, 0, 0.16);
+      return clamp(rarityBase - valuePenalty - pricePenalty + discountBonus, 0.02, 0.72);
+    }
+
+    function rotateAiMarket(count) {
+      if (!state.aiMarket.length) {
+        refillAiMarket();
+        return;
+      }
+
+      const dropCount = clamp(count, 1, state.aiMarket.length);
+      state.aiMarket = state.aiMarket.slice(dropCount);
+      refillAiMarket();
+    }
+
+    function runAiMarketTick(silent) {
+      const soldCards = [];
+      const keptCards = [];
+
+      for (const card of state.collection) {
+        if (!card.listed) {
+          keptCards.push(card);
+          continue;
+        }
+
+        if (Math.random() < getAiBuyChance(card)) {
+          soldCards.push(card);
+          state.money += card.askPrice || card.value;
+        } else {
+          keptCards.push(card);
+        }
+      }
+
+      state.collection = keptCards;
+      if (soldCards.length) {
+        state.soldCount += soldCards.length;
+        const bestSold = soldCards.sort((a, b) => b.askPrice - a.askPrice)[0];
+        updateMessage("AI vua mua " + soldCards.length + " the. Thu ve nhieu nhat la " + bestSold.name + ".");
+      } else if (!silent) {
+        updateMessage("AI da quet cho, chua co the nao cua ban duoc mua.");
+      }
+
+      state.marketDay += 1;
+      rotateAiMarket(rand(2, 3));
+      saveState();
+      render();
+    }
+
+    function refreshAiMarketOffers() {
+      rotateAiMarket(rand(3, 5));
+      state.marketDay += 1;
+      updateMessage("Cho AI da duoc lam moi.");
+      saveState();
+      render();
+    }
+
+    function resetGame() {
+      state.money = 300000;
+      state.collection = [];
+      state.selectedPackId = packs[0].id;
+      state.message = "Game da duoc reset. San pack lai tu dau.";
+      state.soldCount = 0;
+      state.openedCount = 0;
+      state.opening = null;
+      state.activeTab = "collection";
+      state.aiMarket = [];
+      state.marketDay = 1;
+      refillAiMarket();
+      localStorage.removeItem(STORAGE_KEY);
+      render();
+    }
+
+    function renderStars(count) {
+      return "★".repeat(count);
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function renderAvatarMarkup(card, className) {
+      const photo = getPlayerPhoto(card.name);
+      const fallback = '<span class="avatar-fallback">' + escapeHtml(card.face) + '</span>';
+
+      if (photo) {
+        return '<div class="' + className + ' has-photo" style="background:' + card.aura + ';">' +
+          '<img src="' + escapeHtml(photo) + '" alt="' + escapeHtml(card.name) + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' +
+          fallback +
+        '</div>';
+      }
+
+      return '<div class="' + className + '" style="background:' + card.aura + ';">' + fallback + '</div>';
+    }
+
+    function renderPlayerCard(card) {
+      const rarity = rarityConfig[card.rarity];
+
+      return [
+        '<div class="player-card ' + rarity.className + '">',
+          '<div class="card-body">',
+            '<div class="card-top">',
+              '<div>',
+                '<div class="card-rating">' + card.rating + '</div>',
+                '<div class="card-position">' + card.position + '</div>',
+              '</div>',
+              '<div class="rarity-pill">' + rarity.label + '</div>',
+            '</div>',
+            '<div class="avatar-wrap">',
+              renderAvatarMarkup(card, "avatar"),
+            '</div>',
+            '<div class="card-bottom">',
+              '<div class="card-name-row">',
+                '<div class="card-name">' + escapeHtml(card.name) + '</div>',
+                '<div class="stars">' + renderStars(rarity.stars) + '</div>',
+              '</div>',
+            '</div>',
+            '<div class="card-info-grid">',
+              '<div class="card-info">CLB: ' + escapeHtml(card.club) + '</div>',
+              '<div class="card-info">QG: ' + escapeHtml(card.nation) + '</div>',
+              '<div class="card-info">Ma: ' + escapeHtml(card.serial) + '</div>',
+              '<div class="card-info value">' + formatMoney(card.value) + '</div>',
+            '</div>',
+          '</div>',
+        '</div>'
+      ].join("");
+    }
+
+    function renderMiniOpenCard(card) {
+      const rarity = rarityConfig[card.rarity];
+
+      return [
+        '<button class="opening-mini-card" data-action="feature-opening" data-card-id="' + card.uid + '">',
+          renderAvatarMarkup(card, "opening-mini-avatar"),
+          '<div>',
+            '<div class="opening-mini-name">' + escapeHtml(card.name) + '</div>',
+            '<div class="opening-mini-sub">' + card.rating + ' OVR · ' + rarity.short + ' · ' + formatMoney(card.value) + '</div>',
+          '</div>',
+        '</button>'
+      ].join("");
+    }
+
+    function renderPackMeta(pack) {
+      return '<div class="mini-grid">' +
+        '<div class="mini-box"><div class="mini-label">The / pack</div><div class="mini-value">' + pack.cardsPerPack + '</div></div>' +
+        '<div class="mini-box"><div class="mini-label">Mythic</div><div class="mini-value">' + pack.rarityWeights.Mythic + '%</div></div>' +
+        '</div>';
+    }
+
+    function renderOpeningStage() {
+      const stage = document.getElementById("opening-stage");
+      const selectedPack = getSelectedPack();
+      const featuredCard = getOpeningFeaturedCard();
+
+      if (!featuredCard) {
+        stage.innerHTML = [
+          '<div class="empty-open ' + selectedPack.themeClass + '">',
+            '<div>',
+              '<div class="pack-icon">10 CARDS</div>',
+              '<div class="title">' + escapeHtml(selectedPack.name) + '</div>',
+              '<div class="subtitle">Moi pack mo ra 10 the. The hiem va the gia tri cao se xuat hien it hon.</div>',
+            '</div>',
+          '</div>'
+        ].join("");
+        return;
+      }
+
+      stage.innerHTML = [
+        '<div class="opening-results">',
+          '<div class="opening-featured">',
+            '<div class="card-shell" style="max-width:340px;">',
+              renderPlayerCard(featuredCard),
+              '<div class="pack-origin">Pack vua mo: <strong>' + escapeHtml(state.opening.packName) + '</strong></div>',
+            '</div>',
+            '<div class="opening-pack-copy">Pack nay co 10 the. Cac o dau thuong la the pho thong, o cuoi co co hoi ra the hiem hon va gia tri cao hon.</div>',
+          '</div>',
+          '<div class="opening-mini-grid">',
+            state.opening.cards.map((card) => renderMiniOpenCard(card)).join(""),
+          '</div>',
+        '</div>'
+      ].join("");
+    }
+
+    function renderPacks() {
+      const packGrid = document.getElementById("pack-grid");
+      packGrid.innerHTML = packs.map((pack) => {
+        const isSelected = pack.id === state.selectedPackId;
+        const disabled = state.money < pack.price ? "disabled" : "";
+
+        return [
+          '<div class="pack ' + pack.themeClass + (isSelected ? " selected" : "") + '">',
+            '<div class="pack-inner">',
+              '<div>',
+                '<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;">',
+                  '<div class="badge">' + escapeHtml(pack.name) + '</div>',
+                  '<div class="badge">' + pack.cardsPerPack + ' the</div>',
+                '</div>',
+                '<div class="pack-price" style="margin-top:22px;">' + formatMoney(pack.price) + '</div>',
+                '<div class="pack-flair" style="margin-top:10px;">' + escapeHtml(pack.flair) + '</div>',
+              '</div>',
+              '<div>',
+                renderPackMeta(pack),
+                '<div class="button-row tight" style="margin-top:14px;">',
+                  '<button class="btn-secondary" data-action="select-pack" data-pack-id="' + pack.id + '">Chon</button>',
+                  '<button class="btn-primary" data-action="open-pack" data-pack-id="' + pack.id + '" ' + disabled + '>Mo 10 the</button>',
+                '</div>',
+              '</div>',
+            '</div>',
+          '</div>'
+        ].join("");
+      }).join("");
+    }
+
+    function renderCollectionCard(card) {
+      const listingInfo = card.listed
+        ? '<div class="price-chip">Gia dang ban: ' + formatMoney(card.askPrice) + '</div>'
+        : '<div class="tiny-copy">Ban ngay chi nhan khoang 62% gia tri. Dang ban de cho AI mua gia cao hon.</div>';
+
+      return [
+        '<div class="collection-item">',
+          renderPlayerCard(card),
+          listingInfo,
+          '<div class="item-actions">',
+            '<button class="btn-secondary" data-action="toggle-list" data-card-id="' + card.uid + '">' + (card.listed ? "Go ban" : "Dang ban") + '</button>',
+            '<button class="btn-primary" data-action="sell-card" data-card-id="' + card.uid + '">Ban ngay</button>',
+          '</div>',
+        '</div>'
+      ].join("");
+    }
+
+    function renderCollection() {
+      const target = document.getElementById("collection-view");
+
+      if (!state.collection.length) {
+        target.innerHTML = '<div class="empty-state">Chua co the nao. Hay mo pack dau tien de nhan 10 the.</div>';
+        return;
+      }
+
+      target.innerHTML = '<div class="card-grid">' + state.collection.map((card) => renderCollectionCard(card)).join("") + '</div>';
+    }
+
+    function renderAiOfferCard(card) {
+      return [
+        '<div class="collection-item">',
+          renderPlayerCard(card),
+          '<div class="market-heading" style="margin:0;">',
+            '<div>',
+              '<div class="price-chip">Gia AI: ' + formatMoney(card.askPrice) + '</div>',
+              '<div class="tiny-copy" style="margin-top:8px;">Nguoi ban: ' + escapeHtml(card.seller) + '</div>',
+            '</div>',
+          '</div>',
+          '<button class="btn-primary" data-action="buy-ai-card" data-card-id="' + card.uid + '">Mua the</button>',
+        '</div>'
+      ].join("");
+    }
+
+    function renderMarket() {
+      const target = document.getElementById("market-view");
+      const listed = state.collection.filter((card) => card.listed);
+      const totalListedValue = listed.reduce((sum, card) => sum + (card.askPrice || card.value), 0);
+      const totalQuickSale = listed.reduce((sum, card) => sum + Math.round((card.askPrice || card.value) * 0.82), 0);
+
+      target.innerHTML = [
+        '<div class="market-metrics">',
+          '<div class="metric"><div class="metric-label">The dang ban</div><div class="metric-value">' + listed.length + '</div></div>',
+          '<div class="metric"><div class="metric-label">Gia dang niem yet</div><div class="metric-value">' + formatMoney(totalListedValue) + '</div></div>',
+          '<div class="metric"><div class="metric-label">Ngay thi truong AI</div><div class="metric-value">' + state.marketDay + '</div></div>',
+        '</div>',
+        '<div class="market-stack">',
+          '<div class="market-block">',
+            '<div class="market-heading">',
+              '<div>',
+                '<div class="market-title">The cua ban dang cho AI mua</div>',
+                '<div class="market-subtitle">The dat tien se kho duoc AI mua hon. Gia niem yet qua cao cung lam giam co hoi ban.</div>',
+              '</div>',
+            '</div>',
+            '<div class="market-actions">',
+              '<button class="btn-secondary" data-action="run-ai-market">Chay 1 luot AI</button>',
+              '<button class="btn-secondary" data-action="refresh-ai-market">Lam moi cho AI</button>',
+              '<span class="price-chip">Ban nhanh se nhan ' + formatMoney(totalQuickSale) + '</span>',
+            '</div>',
+            (listed.length
+              ? '<div class="card-grid">' + listed.map((card) => renderCollectionCard(card)).join("") + '</div>'
+              : '<div class="empty-state">Ban chua dang ban the nao. Hay chon "Dang ban" trong bo suu tap.</div>'),
+          '</div>',
+          '<div class="market-block">',
+            '<div class="market-heading">',
+              '<div>',
+                '<div class="market-title">Cho mua ban AI</div>',
+                '<div class="market-subtitle">AI tu dong tung lam moi offer. Ban co the mua lai the tu cac seller AI.</div>',
+              '</div>',
+            '</div>',
+            '<div class="card-grid">' + state.aiMarket.map((card) => renderAiOfferCard(card)).join("") + '</div>',
+          '</div>',
+        '</div>'
+      ].join("");
+    }
+
+    function renderFooterMetrics() {
+      const container = document.getElementById("footer-metrics");
+      const selectedPack = getSelectedPack();
+      const totalCollectionValue = state.collection.reduce((sum, card) => sum + card.value, 0);
+
+      container.innerHTML = [
+        '<div class="metric panel"><div class="metric-label">Tong gia tri bo suu tap</div><div class="metric-value">' + formatMoney(totalCollectionValue) + '</div></div>',
+        '<div class="metric panel"><div class="metric-label">Pack dang chon</div><div class="metric-value">' + escapeHtml(selectedPack.name) + '</div></div>',
+        '<div class="metric panel"><div class="metric-label">Cho AI dang co</div><div class="metric-value">' + state.aiMarket.length + ' offer</div></div>'
+      ].join("");
+    }
+
+    function renderStats() {
+      const bestCard = getBestCard();
+      const listedCount = state.collection.filter((card) => card.listed).length;
+      const progress = Math.min(100, Math.round(state.collection.length / 2));
+
+      document.getElementById("stat-money").textContent = formatMoney(state.money);
+      document.getElementById("stat-opened").textContent = String(state.openedCount);
+      document.getElementById("stat-sold").textContent = String(state.soldCount);
+      document.getElementById("stat-best-card").textContent = bestCard ? bestCard.name.split(" ").slice(-1)[0] + " " + bestCard.rating : "Chua co";
+      document.getElementById("collection-count").textContent = state.collection.length + " the";
+      document.getElementById("collection-progress").style.width = progress + "%";
+      document.getElementById("quick-sell-btn").disabled = listedCount === 0;
+    }
+
+    function renderTabs() {
+      const buttons = document.querySelectorAll(".tab-button");
+      const collectionTab = document.getElementById("tab-collection");
+      const marketTab = document.getElementById("tab-market");
+
+      buttons.forEach((button) => {
+        const tabName = button.getAttribute("data-tab");
+        button.classList.toggle("active", tabName === state.activeTab);
+      });
+
+      collectionTab.classList.toggle("active", state.activeTab === "collection");
+      marketTab.classList.toggle("active", state.activeTab === "market");
+    }
+
+    function render() {
+      renderStats();
+      renderPacks();
+      renderOpeningStage();
+      renderCollection();
+      renderMarket();
+      renderTabs();
+      renderFooterMetrics();
+      document.getElementById("message-box").textContent = state.message;
+      ensureVisiblePhotos();
+    }
+
+    function startMarketLoop() {
+      if (marketLoopStarted) {
+        return;
+      }
+
+      marketLoopStarted = true;
+      setInterval(() => {
+        runAiMarketTick(true);
+      }, AUTO_MARKET_INTERVAL);
+    }
+
+    document.addEventListener("click", function (event) {
+      const rawTarget = event.target;
+      if (!(rawTarget instanceof HTMLElement)) {
+        return;
+      }
+
+      const actionTarget = rawTarget.closest("[data-action]");
+      const tabTarget = rawTarget.closest(".tab-button");
+      const quickSellTarget = rawTarget.closest("#quick-sell-btn");
+      const resetTarget = rawTarget.closest("#reset-btn");
+
+      if (quickSellTarget) {
+        quickSellListed();
+        return;
+      }
+
+      if (resetTarget) {
+        resetGame();
+        return;
+      }
+
+      if (tabTarget) {
+        state.activeTab = tabTarget.getAttribute("data-tab") === "market" ? "market" : "collection";
+        saveState();
+        renderTabs();
+        return;
+      }
+
+      const action = actionTarget ? actionTarget.getAttribute("data-action") : null;
+      if (!action) {
+        return;
+      }
+
+      if (action === "select-pack") {
+        state.selectedPackId = actionTarget.getAttribute("data-pack-id") || packs[0].id;
+        saveState();
+        render();
+        return;
+      }
+
+      if (action === "open-pack") {
+        openPack(actionTarget.getAttribute("data-pack-id"));
+        return;
+      }
+
+      if (action === "toggle-list") {
+        toggleList(actionTarget.getAttribute("data-card-id"));
+        return;
+      }
+
+      if (action === "sell-card") {
+        sellCard(actionTarget.getAttribute("data-card-id"));
+        return;
+      }
+
+      if (action === "buy-ai-card") {
+        buyAiOffer(actionTarget.getAttribute("data-card-id"));
+        return;
+      }
+
+      if (action === "run-ai-market") {
+        runAiMarketTick(false);
+        return;
+      }
+
+      if (action === "refresh-ai-market") {
+        refreshAiMarketOffers();
+        return;
+      }
+
+      if (action === "feature-opening") {
+        setOpeningFeatured(actionTarget.getAttribute("data-card-id"));
+      }
+    });
+
+    loadState();
+    render();
+    startMarketLoop();
+  </script>
+</body>
+</html>
