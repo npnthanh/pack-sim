@@ -36,6 +36,18 @@ export const NAV_ITEMS = [
     label: "Lò Luyện & Mùa Giải",
     sub: "Rèn thẻ & Thưởng",
     icon: "🔥"
+  },
+  {
+    id: "album",
+    label: "Album Cầu Thủ",
+    sub: "Sưu tập đủ bộ",
+    icon: "📖"
+  },
+  {
+    id: "ranking",
+    label: "Bảng Xếp Hạng",
+    sub: "Tài sản các CLB",
+    icon: "🏅"
   }
 ];
 
@@ -49,8 +61,7 @@ export function SidebarNav({
   claimableCount,
   luckValue,
   currentUser,
-  sqlSyncStatus,
-  onOpenAuthModal,
+  busy,
   onLogout,
   onResetGame
 }) {
@@ -83,61 +94,21 @@ export function SidebarNav({
         </div>
       </div>
 
-      {/* Account & SQL Database Widget */}
       <div className="sidebar-account-box">
-        {currentUser ? (
-          <>
-            <div className="sidebar-account-box__top">
-              <div className="sidebar-account-box__avatar">
-                {(currentUser.clubName || currentUser.username || "FC").slice(0, 2).toUpperCase()}
-              </div>
-              <div className="sidebar-account-box__info">
-                <div className="sidebar-account-box__club">{currentUser.clubName}</div>
-                <div className="sidebar-account-box__user">
-                  @{currentUser.username} ·{" "}
-                  <span className="sql-sync-dot">
-                    {sqlSyncStatus === "saving" ? "Đang lưu SQL..." : "Đã lưu SQL"}
-                  </span>
-                </div>
-              </div>
+        <div className="sidebar-account-box__top">
+          <div className="sidebar-account-box__avatar">{currentUser.clubName.slice(0, 2).toUpperCase()}</div>
+          <div className="sidebar-account-box__info">
+            <div className="sidebar-account-box__club">{currentUser.clubName}</div>
+            <div className="sidebar-account-box__user">
+              @{currentUser.username} · <span className="sql-sync-dot">{busy ? "Đang lưu..." : "Đã lưu"}</span>
             </div>
-            <div className="sidebar-account-box__actions">
-              <a
-                href="/api/sql/export"
-                download="pack_dynasty.sql"
-                className="btn-secondary btn-xs"
-                title="Tải file cơ sở dữ liệu SQL đầy đủ (database/pack_dynasty.sql)"
-              >
-                🗄️ Tải File .SQL
-              </a>
-              <button type="button" className="btn-secondary btn-xs" onClick={onLogout}>
-                Đăng xuất
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="sidebar-account-box__guest">
-              <div>
-                <div className="sidebar-account-box__club">Chế Độ Khách (Local)</div>
-                <div className="sidebar-account-box__user">Đăng nhập để lưu tài khoản vào SQL</div>
-              </div>
-            </div>
-            <div className="sidebar-account-box__actions">
-              <button type="button" className="btn-primary btn-xs" onClick={onOpenAuthModal}>
-                🔑 Đăng Nhập / Đăng Ký
-              </button>
-              <a
-                href="/api/sql/export"
-                download="pack_dynasty.sql"
-                className="btn-secondary btn-xs"
-                title="Tải file cơ sở dữ liệu SQL đầy đủ (database/pack_dynasty.sql)"
-              >
-                🗄️ File .SQL
-              </a>
-            </div>
-          </>
-        )}
+          </div>
+        </div>
+        <div className="sidebar-account-box__actions">
+          <button type="button" className="btn-secondary btn-xs" onClick={onLogout}>
+            Đăng xuất
+          </button>
+        </div>
       </div>
 
       <nav className="sidebar-nav">
@@ -211,7 +182,6 @@ export function TopHud({
   message,
   soundEnabled,
   currentUser,
-  onOpenAuthModal,
   onToggleSound,
   onQuickGoStore
 }) {
@@ -256,28 +226,17 @@ export function TopHud({
           </div>
         </div>
 
-        <div className="hud-currency-pill hud-currency-pill--compact" title="Dữ liệu cầu thủ SQL & Ngày thị trường">
+        <div className="hud-currency-pill hud-currency-pill--compact" title="Số cầu thủ trong game & Ngày thị trường">
           <div>
-            <div className="hud-currency-pill__label">SQL DB · NGÀY {marketDay}</div>
+            <div className="hud-currency-pill__label">NGÀY {marketDay}</div>
             <div className="hud-currency-pill__value">{playerPoolSummary}</div>
           </div>
         </div>
 
-        {currentUser ? (
-          <div className="hud-user-pill" title={`Đang đăng nhập: ${currentUser.clubName} (@${currentUser.username})`}>
-            <span className="hud-user-pill__dot" />
-            <span>{currentUser.clubName}</span>
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="hud-auth-btn"
-            onClick={onOpenAuthModal}
-            title="Đăng nhập hoặc Đăng ký tài khoản SQL"
-          >
-            🔑 Tài Khoản
-          </button>
-        )}
+        <div className="hud-user-pill" title={`@${currentUser.username}`}>
+          <span className="hud-user-pill__dot" />
+          <span>{currentUser.clubName}</span>
+        </div>
 
         <button
           type="button"

@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,600&family=Caveat:wght@700&family=Montserrat:wght@600;700;800;900&display=swap");
+
 
 :root {
   --bg-deep: #050b16;
@@ -2983,3 +2983,159 @@ button:disabled {
   font-weight: 700;
 }
 
+
+/* ---------- Màn khởi động, album, bảng xếp hạng ---------- */
+.boot-screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+
+.album-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.album-slot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.album-slot--missing {
+  opacity: 0.45;
+}
+
+.album-slot--missing img {
+  filter: grayscale(1) brightness(0.6);
+}
+
+.ranking-scroll {
+  overflow-x: auto;
+  margin-top: 14px;
+}
+
+.ranking-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ranking-table th,
+.ranking-table td {
+  padding: 11px 12px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ranking-table .is-me {
+  background: rgba(255, 214, 102, 0.12);
+}
+
+.auth-modal__header {
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .game-main-viewport {
+    min-width: 0;
+    padding-bottom: 72px;
+  }
+
+  .game-sidebar .sidebar-nav {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 60;
+    display: flex;
+    gap: 4px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    margin: 0;
+    background: #071322;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .game-sidebar .sidebar-nav__section-label,
+  .game-sidebar .sidebar-nav__text,
+  .game-sidebar .sidebar-badge {
+    display: none;
+  }
+
+  .game-sidebar .sidebar-nav__item {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 48px;
+    padding: 4px;
+    justify-content: center;
+  }
+
+  .game-sidebar .sidebar-footer,
+  .game-sidebar .sidebar-brand {
+    display: none;
+  }
+
+  .game-top-hud,
+  .hud-right {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .game-top-hud {
+    height: auto;
+  }
+
+  .hud-user-pill {
+    display: none;
+  }
+
+  .game-stage-content .button-row,
+  .game-stage-content .section-header,
+  .market-actions {
+    flex-wrap: wrap;
+  }
+
+  .collection-item.panel-card-slot {
+    min-width: 0;
+  }
+
+  .game-stage-content .panel {
+    padding: 16px;
+    min-width: 0;
+  }
+
+  .card-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 920px) {
+  .game-app-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1260px) {
+  .hub-hero-grid,
+  .store-spotlight,
+  .arena-main-grid,
+  .forge-main-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .hud-left,
+  .hud-page-indicator,
+  .hud-page-indicator > div {
+    min-width: 0;
+    max-width: 100%;
+  }
+}

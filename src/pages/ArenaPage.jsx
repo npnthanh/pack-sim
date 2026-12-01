@@ -3,7 +3,6 @@ import { PACK_SIZE, formatMoney, packs, rarityConfig } from "../engine/gameEngin
 
 export default function ArenaPage({
   game,
-  photoMap,
   selectedPack,
   revealingCard,
   walkoutCard,
@@ -63,7 +62,7 @@ export default function ArenaPage({
             {walkoutStage >= 3 ? (
               <div className="walkout-reveal-step">
                 <div className="card-shell card-shell--walkout">
-                  <PlayerCard card={walkoutCard} photo={photoMap[walkoutCard.name]} size="large" />
+                  <PlayerCard card={walkoutCard} size="large" />
                 </div>
                 <div className="walkout-value-banner">
                   Định giá thị trường: <strong>{formatMoney(walkoutCard.value)}</strong>
@@ -199,7 +198,6 @@ export default function ArenaPage({
                   <div className="card-shell arena-featured-card-shell">
                     <PlayerCard
                       card={featuredCard}
-                      photo={photoMap[featuredCard.name]}
                       onClick={() => onInspectCard(featuredCard)}
                     />
                   </div>
@@ -260,7 +258,7 @@ export default function ArenaPage({
                     className={`revealed-chip ${featuredCard?.uid === card.uid ? "active" : ""} revealed-chip--${card.rarity.toLowerCase()}`}
                     onClick={() => onSelectFeatured(card.uid)}
                   >
-                    <Avatar card={card} photo={photoMap[card.name]} className="revealed-chip__avatar" />
+                    <Avatar card={card} className="revealed-chip__avatar" />
                     <div className="revealed-chip__body">
                       <div className="revealed-chip__slot">Lá #{idx + 1} · {rarityConfig[card.rarity].label}</div>
                       <div className="revealed-chip__name">{card.name}</div>

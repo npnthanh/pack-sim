@@ -38,7 +38,7 @@ export default function StorePage({
 
           <div className="store-odds-bars">
             {["Common", "Rare", "Elite", "Icon", "Mythic"].map((rarity) => {
-              const pct = selectedPack.rarityWeights[rarity];
+              const pct = selectedPack.odds[rarity];
               return (
                 <div key={rarity} className="store-odd-item">
                   <div className="store-odd-item__head">
@@ -63,7 +63,7 @@ export default function StorePage({
             <div className="store-buy-card__label">GIÁ MỞ GÓI</div>
             <div className="store-buy-card__price">{formatMoney(selectedPack.price)}</div>
             <div className="store-buy-card__meta">
-              Hệ số giá trị: <strong>x{selectedPack.valueMultiplier}</strong> · Cam kết {selectedPack.cardsPerPack} thẻ
+              {selectedPack.cardsPerPack} thẻ · <strong>Phần lớn lần mở sẽ lỗ</strong>, thẻ hiếm mới gỡ lại vốn
             </div>
 
             {luckReady ? (
@@ -133,15 +133,15 @@ export default function StorePage({
                   <div className="pack-card-v2__rates">
                     <div className="pack-rate-chip">
                       <span>Elite</span>
-                      <strong>{pack.rarityWeights.Elite}%</strong>
+                      <strong>{pack.odds.Elite}%</strong>
                     </div>
                     <div className="pack-rate-chip">
                       <span>Icon</span>
-                      <strong>{pack.rarityWeights.Icon}%</strong>
+                      <strong>{pack.odds.Icon}%</strong>
                     </div>
                     <div className="pack-rate-chip pack-rate-chip--mythic">
                       <span>Mythic</span>
-                      <strong>{pack.rarityWeights.Mythic}%</strong>
+                      <strong>{pack.odds.Mythic}%</strong>
                     </div>
                   </div>
 

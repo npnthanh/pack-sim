@@ -3,19 +3,22 @@ import {
   MAX_LUCK_METER,
   formatCompactMoney,
   formatMoney,
+  packs,
   rarityConfig,
-  rarityRank
+  rarityRank,
+  settings
 } from "../engine/gameEngine";
 
 export default function HubPage({
   game,
-  photoMap,
   selectedPack,
   missionSnapshot,
   claimableMissions,
   hasPendingPack,
   remainingCount,
   onNavigate,
+  onClaimDaily,
+  onClaimRelief,
   onInspectCard
 }) {
   const topThreeCards = [...game.collection]
@@ -23,6 +26,7 @@ export default function HubPage({
     .slice(0, 3);
 
   const netWorth = game.money + missionSnapshot.collectionValue;
+  const isBroke = !hasPendingPack && game.money + missionSnapshot.collectionValue * settings.sellRatio < packs[0].price;
   const luckReady = (game.luckMeter || 0) >= MAX_LUCK_METER;
 
   return (
@@ -65,6 +69,18 @@ export default function HubPage({
               >
                 📈 Sàn Chuyển Nhượng AI ({game.aiMarket.length} offer)
               </button>
+
+              {isBroke ? (
+                <button type="button" className="btn-gold btn-lg" onClick={onClaimRelief}>
+                  🤝 Nhận tài trợ khẩn cấp (+{formatCompactMoney(settings.reliefAmount)})
+                </button>
+              ) : null}
+
+              {game.daily.available ? (
+                <button type="button" className="btn-gold btn-lg" onClick={onClaimDaily}>
+                  🎁 Điểm danh ngày {game.daily.streak + 1} (+{formatCompactMoney(game.daily.reward)})
+                </button>
+              ) : null}
 
               {claimableMissions.length > 0 ? (
                 <button
@@ -157,7 +173,6 @@ export default function HubPage({
                 <div className="card-shell">
                   <PlayerCard
                     card={card}
-                    photo={photoMap[card.name]}
                     onClick={() => onInspectCard(card)}
                   />
                 </div>

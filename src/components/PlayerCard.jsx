@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import {
   PACK_SIZE,
   computeCardAttributes,
-  curatedPlayerPhotos,
   formatMoney,
   getAiBuyChance,
   getCardPullRateInfo,
-  playerIndex,
-  rarityConfig
+  rarityConfig,
+  roundMarketMoney,
+  settings
 } from "../engine/gameEngine";
 
 function getPositionFullLabel(pos) {
@@ -15,51 +15,6 @@ function getPositionFullLabel(pos) {
   if (["CB", "LB", "RB", "LWB", "RWB"].includes(pos)) return "DEFENDER";
   if (["CDM", "CM", "CAM", "LM", "RM"].includes(pos)) return "MIDFIELDER";
   return "FORWARD";
-}
-
-function getNationCode(nation = "") {
-  const map = {
-    "Anh": "ENG",
-    "Pháp": "FRA",
-    "Đức": "GER",
-    "Tây Ban Nha": "ESP",
-    "Bồ Đào Nha": "POR",
-    "Ý": "ITA",
-    "Hà Lan": "NED",
-    "Bỉ": "BEL",
-    "Brazil": "BRA",
-    "Argentina": "ARG",
-    "Uruguay": "URU",
-    "Croatia": "CRO",
-    "Na Uy": "NOR",
-    "Thụy Điển": "SWE",
-    "Đan Mạch": "DEN",
-    "Ba Lan": "POL",
-    "Thổ Nhĩ Kỳ": "TUR",
-    "Ai Cập": "EGY",
-    "Senegal": "SEN",
-    "Maroc": "MAR",
-    "Nigeria": "NGA",
-    "Bờ Biển Ngà": "CIV",
-    "Cameroon": "CMR",
-    "Nhật Bản": "JPN",
-    "Hàn Quốc": "KOR",
-    "Việt Nam": "VIE",
-    "Mỹ": "USA",
-    "Canada": "CAN",
-    "Mexico": "MEX",
-    "Colombia": "COL",
-    "Chile": "CHI",
-    "Hungary": "HUN",
-    "Liên Xô": "URS",
-    "Bắc Ireland": "NIR",
-    "Wales": "WAL",
-    "Scotland": "SCO",
-    "Séc": "CZE",
-    "Serbia": "SRB",
-    "Ả Rập Xê Út": "KSA"
-  };
-  return map[nation] || nation.slice(0, 3).toUpperCase() || "INT";
 }
 
 function buildHandwrittenSignature(name = "") {
@@ -88,53 +43,34 @@ function getLimitedSerialDisplay(card) {
   return card.serial || "#999";
 }
 
-export function Avatar({ card, photo, className = "avatar" }) {
-  const meta = playerIndex[card.name];
-  const rawPhoto = photo || meta?.photoUrl || curatedPlayerPhotos[card.name] || null;
-  const proxyPhoto = `/api/img?name=${encodeURIComponent(card.name)}&wiki=${encodeURIComponent(
-    meta?.wikiTitle || card.name
-  )}&url=${encodeURIComponent(rawPhoto || "")}`;
-
-  const isCutout = typeof rawPhoto === "string" && rawPhoto.includes("/cutout/");
-  const objectPosition = meta?.photoPosition || "center 12%";
-  const [imgSrc, setImgSrc] = useState(proxyPhoto);
-  const [triedDirect, setTriedDirect] = useState(false);
-  const [showFallback, setShowFallback] = useState(false);
-
-  useEffect(() => {
-    setImgSrc(proxyPhoto);
-    setTriedDirect(false);
-    setShowFallback(false);
-  }, [proxyPhoto]);
-
-  function handleImgError() {
-    if (!triedDirect && rawPhoto) {
-      setTriedDirect(true);
-      setImgSrc(rawPhoto);
-      return;
-    }
-    setShowFallback(true);
-  }
+// Ảnh mờ siêu nhỏ nằm sẵn trong catalog nên khung thẻ không bao giờ trống, kể cả lần tải đầu tiên.
+export function Avatar({ card, className = "avatar" }) {
+  const isThumb = className !== "avatar avatar--prizm";
+  const src = card.image?.[isThumb ? "thumb" : "card"];
+  const [failedSrc, setFailedSrc] = useState(null);
+  const showPhoto = src && failedSrc !== src;
+  const { cutout, placeholder } = card.image || {};
 
   return (
     <div
-      className={`${className} ${!showFallback ? "has-photo" : ""} ${
-        isCutout ? "is-cutout-render" : "is-action-photo"
-      }`}
-      style={{ background: !showFallback ? undefined : card.aura }}
+      className={`${className} ${showPhoto ? "has-photo" : ""} ${cutout ? "is-cutout-render" : "is-action-photo"}`}
+      style={{ background: showPhoto ? undefined : card.aura }}
     >
-      {!showFallback ? (
+      {showPhoto ? (
         <img
-          src={imgSrc}
+          key={src}
+          src={src}
           alt={card.name}
-          loading="eager"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          style={{ objectPosition: isCutout ? "center bottom" : objectPosition }}
-          onError={handleImgError}
+          decoding="sync"
+          style={{
+            objectPosition: cutout ? "center bottom" : card.photoPosition,
+            background: placeholder && !cutout ? `url("${placeholder}") center 12% / cover` : undefined
+          }}
+          onError={() => setFailedSrc(src)}
         />
-      ) : null}
-      {showFallback ? <span className="avatar-fallback">{card.face}</span> : null}
+      ) : (
+        <span className="avatar-fallback">{card.face}</span>
+      )}
     </div>
   );
 }
@@ -146,14 +82,13 @@ function getStatTierClass(val) {
   return "stat-val--base";
 }
 
-export function PlayerCard({ card, photo, onClick, interactive = true, size = "normal" }) {
+export const PlayerCard = memo(function PlayerCard({ card, onClick, interactive = true, size = "normal" }) {
   const cardRef = useRef(null);
   const attributes = computeCardAttributes(card);
   const rarityInfo = rarityConfig[card.rarity] || rarityConfig.Common;
   const pullInfo = getCardPullRateInfo(card);
   const signatureText = buildHandwrittenSignature(card.name);
   const limitedSerial = getLimitedSerialDisplay(card);
-  const nationCode = getNationCode(card.nation);
   const posFull = getPositionFullLabel(card.position);
 
   function handleMouseMove(event) {
@@ -222,12 +157,12 @@ export function PlayerCard({ card, photo, onClick, interactive = true, size = "n
         {/* Center Beveled Octagonal Action Photo Frame */}
         <div className="prizm-card__photo-frame">
           <div className="prizm-card__starfield" />
-          <Avatar card={card} photo={photo} className="avatar avatar--prizm" />
+          <Avatar card={card} className="avatar avatar--prizm" />
           <div className="prizm-card__photo-vignette" />
 
           {/* Left & Right Shoulder Medallions (like Premier League & Man Utd crests in photo) */}
           <div className="prizm-medallion prizm-medallion--left" title={card.nation}>
-            <span>{nationCode}</span>
+            <span>{card.nationCode}</span>
           </div>
           <div className="prizm-medallion prizm-medallion--right" title={`${card.rating} OVR · ${card.position}`}>
             <strong>{card.rating}</strong>
@@ -281,7 +216,7 @@ export function PlayerCard({ card, photo, onClick, interactive = true, size = "n
       </div>
     </div>
   );
-}
+}, (a, b) => a.card === b.card && a.size === b.size && a.interactive === b.interactive && Boolean(a.onClick) === Boolean(b.onClick));
 
 export function CardMetaStrip({ card, priceLabel, priceValue }) {
   return (
@@ -341,10 +276,10 @@ export function CardBack({ pack, style, top, sliding, flipping, onClick }) {
   );
 }
 
-export function CardDetailModal({ card, photo, onClose, onToggleList, onSellNow }) {
+export function CardDetailModal({ card, onClose, onToggleList, onSellNow }) {
   if (!card) return null;
 
-  const quickSellPrice = Math.round((card.value * 0.62) / 1000) * 1000;
+  const quickSellPrice = roundMarketMoney(card.value * settings.sellRatio);
   const aiChance = Math.round(getAiBuyChance(card) * 100);
   const pullInfo = getCardPullRateInfo(card);
 
@@ -357,7 +292,7 @@ export function CardDetailModal({ card, photo, onClose, onToggleList, onSellNow 
         <div className="game-modal__grid">
           <div className="game-modal__card-col">
             <div className="card-shell card-shell--large">
-              <PlayerCard card={card} photo={photo} size="large" />
+              <PlayerCard card={card} size="large" />
             </div>
           </div>
 

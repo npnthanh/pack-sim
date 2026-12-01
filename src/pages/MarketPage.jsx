@@ -1,9 +1,11 @@
 import { useState } from "react";
+import LazyGrid from "../components/LazyGrid";
 import { CardMetaStrip, PlayerCard } from "../components/PlayerCard";
 import {
   formatMoney,
   getAiBuyChance,
   roundMarketMoney,
+  settings,
   suggestAskPrice
 } from "../engine/gameEngine";
 
@@ -21,7 +23,6 @@ function getDealBadge(card) {
 
 export default function MarketPage({
   game,
-  photoMap,
   listedCards,
   listedValue,
   quickSaleValue,
@@ -105,8 +106,8 @@ export default function MarketPage({
             <div>
               <h3>Nguồn Cầu Thủ Từ Các Đại Lý AI</h3>
               <p className="tiny-copy">
-                Mẹo: Những thẻ có nhãn <strong>🔥 Giá hời</strong> đang được rao thấp hơn định giá gốc — bạn có thể mua
-                về và đăng bán lại để kiếm lời chênh lệch!
+                Mẹo: Những thẻ có nhãn <strong>🔥 Giá hời</strong> đang được rao thấp hơn định giá gốc. Nhớ tính phí sàn
+                khi bán lại: mua rẻ chưa chắc đã lời!
               </p>
             </div>
           </div>
@@ -126,7 +127,6 @@ export default function MarketPage({
                   <div className="card-shell">
                     <PlayerCard
                       card={card}
-                      photo={photoMap[card.name]}
                       onClick={() => onInspectCard(card)}
                     />
                   </div>
@@ -152,7 +152,8 @@ export default function MarketPage({
             <div>
               <h3>Quầy Niêm Yết Của Bạn ({listedCards.length} thẻ)</h3>
               <p className="tiny-copy">
-                Điều chỉnh giá bán để cân bằng giữa lợi nhuận và tốc độ chốt đơn của AI. Giá càng mềm, tỷ lệ AI mua mỗi
+                Phí sàn {Math.round(settings.marketFee * 100)}% mỗi thẻ bán được, giá rao tối đa{" "}
+                {Math.round(settings.askMaxRatio * 100)}% định giá. Điều chỉnh giá bán để cân bằng giữa lợi nhuận và tốc độ chốt đơn của AI. Giá càng mềm, tỷ lệ AI mua mỗi
                 14 giây càng cao!
               </p>
             </div>
@@ -162,8 +163,9 @@ export default function MarketPage({
           </div>
 
           {listedCards.length ? (
-            <div className="card-grid card-grid--fullpage">
-              {listedCards.map((card) => {
+            <LazyGrid
+              items={listedCards}
+              renderItem={(card) => {
                 const chancePct = Math.round(getAiBuyChance(card) * 100);
                 const currentAsk = card.askPrice || suggestAskPrice(card);
 
@@ -177,7 +179,6 @@ export default function MarketPage({
                     <div className="card-shell">
                       <PlayerCard
                         card={card}
-                        photo={photoMap[card.name]}
                         onClick={() => onInspectCard(card)}
                       />
                     </div>
@@ -229,8 +230,8 @@ export default function MarketPage({
                     </div>
                   </div>
                 );
-              })}
-            </div>
+              }}
+            />
           ) : (
             <div className="empty-state">
               <h3>Chưa Có Thẻ Nào Trên Quầy Niêm Yết</h3>

@@ -9,7 +9,6 @@ import {
 
 export default function ForgePage({
   game,
-  photoMap,
   craftCounts,
   craftRecipeState,
   missions,
@@ -108,7 +107,7 @@ export default function ForgePage({
               <div className="forge-candidates-strip">
                 {candidateCards.map((c) => (
                   <div key={c.uid} className="forge-candidate-chip" onClick={() => onInspectCard(c)}>
-                    <Avatar card={c} photo={photoMap[c.name]} className="revealed-chip__avatar" />
+                    <Avatar card={c} className="revealed-chip__avatar" />
                     <div>
                       <div className="revealed-chip__name">{c.name}</div>
                       <div className="revealed-chip__meta">
@@ -131,7 +130,6 @@ export default function ForgePage({
               <div className="card-shell" style={{ marginTop: 10 }}>
                 <PlayerCard
                   card={lastCraftedCard}
-                  photo={photoMap[lastCraftedCard.name]}
                   onClick={() => onInspectCard(lastCraftedCard)}
                 />
               </div>

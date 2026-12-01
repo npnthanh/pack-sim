@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import LazyGrid from "../components/LazyGrid";
 import { CardMetaStrip, PlayerCard } from "../components/PlayerCard";
 import {
   collectionFilterOptions,
@@ -7,12 +8,12 @@ import {
   getPositionCategory,
   positionFilterOptions,
   rarityRank,
-  roundMarketMoney
+  roundMarketMoney,
+  settings
 } from "../engine/gameEngine";
 
 export default function CollectionPage({
   game,
-  photoMap,
   listedCards,
   onToggleList,
   onSellCard,
@@ -177,15 +178,16 @@ export default function CollectionPage({
       {/* Card Grid */}
       {game.collection.length ? (
         filteredCards.length ? (
-          <div className="card-grid card-grid--fullpage">
-            {filteredCards.map((card) => {
-              const quickSale = roundMarketMoney(card.value * 0.62);
+          <LazyGrid
+            items={filteredCards}
+            resetKey={`${searchQuery}|${rarityFilter}|${posFilter}|${statusFilter}|${sortBy}`}
+            renderItem={(card) => {
+              const quickSale = roundMarketMoney(card.value * settings.sellRatio);
               return (
                 <div key={card.uid} className="collection-item panel-card-slot">
                   <div className="card-shell">
                     <PlayerCard
                       card={card}
-                      photo={photoMap[card.name]}
                       onClick={() => onInspectCard(card)}
                     />
                   </div>
@@ -213,8 +215,8 @@ export default function CollectionPage({
                   </div>
                 </div>
               );
-            })}
-          </div>
+            }}
+          />
         ) : (
           <div className="panel empty-state">
             <h3>Không tìm thấy cầu thủ phù hợp</h3>
