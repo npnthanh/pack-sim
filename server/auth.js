@@ -22,6 +22,22 @@ async function createSession(userId, conn) {
 
 const text = (value) => (typeof value === "string" ? value : "");
 
+async function createPassword(password) {
+  if (password.length < 8 || password.length > 200) throw new HttpError(400, "Mật khẩu phải có từ 8 đến 200 ký tự.");
+  const salt = crypto.randomBytes(16).toString("hex");
+  return { salt, hash: (await hashPassword(password, salt)).toString("hex") };
+}
+
+// Chỉ dùng từ dòng lệnh (scripts/reset-password.js), không có endpoint nào gọi tới.
+export async function setPassword(username, password) {
+  const { salt, hash } = await createPassword(password);
+  await transaction(async (conn) => {
+    const { affectedRows } = await query("UPDATE users SET password_hash = ?, password_salt = ? WHERE username = ?", [hash, salt, username], conn);
+    if (affectedRows !== 1) throw new HttpError(404, "Không có tài khoản này.");
+    await query("DELETE s FROM user_sessions s JOIN users u ON u.id = s.user_id WHERE u.username = ?", [username], conn);
+  });
+}
+
 export async function register(game, body) {
   const username = text(body.username).trim().toLowerCase();
   const password = text(body.password);
@@ -29,10 +45,7 @@ export async function register(game, body) {
   if (!/^[a-z0-9_.-]{3,24}$/.test(username)) {
     throw new HttpError(400, "Tên đăng nhập phải từ 3–24 ký tự (chữ không dấu, số, _ . -).");
   }
-  if (password.length < 8 || password.length > 200) throw new HttpError(400, "Mật khẩu phải có ít nhất 8 ký tự.");
-
-  const salt = crypto.randomBytes(16).toString("hex");
-  const hash = (await hashPassword(password, salt)).toString("hex");
+  const { salt, hash } = await createPassword(password);
   try {
     return await transaction(async (conn) => {
       const { insertId } = await query(

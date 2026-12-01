@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AuthScreen from "./components/AuthScreen";
 import { SidebarNav, ToastStack, TopHud } from "./components/GameLayout";
 import { CardDetailModal } from "./components/PlayerCard";
+import Walkout, { WALKOUT_COVER_MS } from "./components/Walkout";
 import {
   MAX_LUCK_METER, PAGE_IDS, applyDelta, buildMissionSnapshot, clamp, craftRecipes, fromServerGame,
   getMissionProgressText, hydrateCatalog, missionCatalog, packs, players, rarityRank, roundMarketMoney, settings
@@ -17,7 +18,7 @@ import StorePage from "./pages/StorePage";
 import { get, post } from "./services/api";
 import { preloadLibrary, warmCards } from "./services/imageCache";
 import {
-  playCardFlipSfx, playCashSfx, playClickSfx, playForgeSfx, playPackOpenSfx, playWalkoutSfx, readSoundEnabled, writeSoundEnabled
+  playCardFlipSfx, playCashSfx, playClickSfx, playForgeSfx, playPackOpenSfx, readSoundEnabled, writeSoundEnabled
 } from "./services/soundEffects";
 
 const FLIP_MS = 460;
@@ -71,8 +72,7 @@ function Game({ user, initialGame, onSignedOut }) {
   });
   const [pending, setPending] = useState(0);
   const [revealingCard, setRevealingCard] = useState(null);
-  const [walkoutCard, setWalkoutCard] = useState(null);
-  const [walkoutStage, setWalkoutStage] = useState(0);
+  const [walkoutCards, setWalkoutCards] = useState(null);
   const [inspected, setInspected] = useState(null);
   const [lastCraftedCard, setLastCraftedCard] = useState(null);
   const [soundEnabled, setSoundEnabled] = useState(readSoundEnabled);
@@ -81,7 +81,6 @@ function Game({ user, initialGame, onSignedOut }) {
   const queueRef = useRef(Promise.resolve());
   const soundRef = useRef(soundEnabled);
   soundRef.current = soundEnabled;
-  const walkoutTimersRef = useRef([]);
   const aliveRef = useRef(true);
   const toastIdRef = useRef(0);
 
@@ -95,12 +94,14 @@ function Game({ user, initialGame, onSignedOut }) {
   const dismissToast = useCallback((id) => setToasts((prev) => prev.filter((item) => item.id !== id)), []);
 
   // Các hành động gửi lên server lần lượt để kết quả luôn áp dụng đúng thứ tự.
-  // Trả về delta, hoặc null nếu server từ chối.
-  const act = useCallback((path, body, { silent = false, wait } = {}) => {
+  // Trả về delta, hoặc null nếu server từ chối. `beforeApply` chạy khi server đã đồng ý nhưng màn hình chưa đổi.
+  const act = useCallback((path, body, { silent = false, wait, beforeApply } = {}) => {
     if (!silent) setPending((n) => n + 1);
     const job = queueRef.current.then(async () => {
       try {
         const [delta] = await Promise.all([post(`/game/${path}`, body), wait]);
+        if (!aliveRef.current) return null;
+        await beforeApply?.();
         if (!aliveRef.current) return null;
         setGame((prev) => applyDelta(prev, delta));
         return delta;
@@ -128,29 +129,12 @@ function Game({ user, initialGame, onSignedOut }) {
     window.history.replaceState(null, "", `#${pageId}`);
   }, []);
 
-  const clearWalkoutTimers = useCallback(() => {
-    walkoutTimersRef.current.forEach((id) => window.clearTimeout(id));
-    walkoutTimersRef.current = [];
-  }, []);
-
-  const triggerWalkout = useCallback((card) => {
-    clearWalkoutTimers();
-    setWalkoutCard(card);
-    setWalkoutStage(1);
-    playWalkoutSfx(card.rarity, soundRef.current);
-    walkoutTimersRef.current = [
-      window.setTimeout(() => setWalkoutStage(2), 950),
-      window.setTimeout(() => setWalkoutStage(3), 1950)
-    ];
-  }, [clearWalkoutTimers]);
-
   useEffect(() => {
     aliveRef.current = true;
     return () => {
       aliveRef.current = false;
-      clearWalkoutTimers();
     };
-  }, [clearWalkoutTimers]);
+  }, []);
 
   // Ảnh: thẻ trong pack và trên chợ được giải mã sẵn, phần còn lại nạp ngầm.
   useEffect(() => preloadLibrary(players), []);
@@ -190,7 +174,7 @@ function Game({ user, initialGame, onSignedOut }) {
   const remainingCards = openingCards.slice(revealedCount);
   const hasPendingPack = remainingCards.length > 0;
   const busy = pending > 0;
-  const canRevealNext = Boolean(hasPendingPack && !revealingCard && !walkoutCard && !busy);
+  const canRevealNext = Boolean(hasPendingPack && !revealingCard && !walkoutCards && !busy);
 
   const listedValue = listedCards.reduce((sum, card) => sum + (card.askPrice || card.value), 0);
   const quickSaleValue = listedCards.reduce(
@@ -227,27 +211,39 @@ function Game({ user, initialGame, onSignedOut }) {
     }
   }
 
+  const isWalkout = (card) => rarityRank[card.rarity] >= rarityRank.Icon;
+
+  // Phủ kín màn hình trước rồi mới để thẻ lộ ra phía sau, tránh lộ cầu thủ trước hiệu ứng.
+  function coverWithWalkout(cards) {
+    setWalkoutCards(cards);
+    return new Promise((resolve) => { window.setTimeout(resolve, WALKOUT_COVER_MS); });
+  }
+
   // Hiệu ứng lật chạy song song với request nên người chơi không phải chờ mạng.
   async function handleRevealNext() {
     if (!canRevealNext) return;
     const target = remainingCards[0];
+    const special = isWalkout(target);
     setRevealingCard(target);
-    playCardFlipSfx(target.rarity, soundEnabled);
+    // Tiếng lật của thẻ xịn giống thẻ thường để không báo trước.
+    playCardFlipSfx(special ? "Common" : target.rarity, soundEnabled);
     const wait = new Promise((resolve) => { window.setTimeout(resolve, FLIP_MS); });
-    const delta = await act("packs/reveal", { from: revealedCount }, { wait });
+    await act("packs/reveal", { from: revealedCount }, {
+      wait,
+      beforeApply: special ? () => coverWithWalkout([target]) : undefined
+    });
     setRevealingCard(null);
-    if (delta && rarityRank[target.rarity] >= rarityRank.Icon) triggerWalkout(target);
   }
 
   async function handleRevealAll() {
     if (!canRevealNext) return;
-    const best = remainingCards
-      .filter((c) => rarityRank[c.rarity] >= rarityRank.Icon)
-      .sort((a, b) => rarityRank[b.rarity] - rarityRank[a.rarity] || b.value - a.value)[0];
-    const delta = await act("packs/reveal", { from: revealedCount, all: true });
-    if (!delta) return;
-    if (best) triggerWalkout(best);
-    else playCardFlipSfx("Elite", soundEnabled);
+    // Nhiều thẻ xịn thì ra mắt lần lượt, thẻ đỉnh nhất sau cùng.
+    const specials = remainingCards.filter(isWalkout)
+      .sort((a, b) => rarityRank[a.rarity] - rarityRank[b.rarity] || a.value - b.value);
+    const delta = await act("packs/reveal", { from: revealedCount, all: true }, {
+      beforeApply: specials.length ? () => coverWithWalkout(specials) : undefined
+    });
+    if (delta && !specials.length) playCardFlipSfx("Elite", soundEnabled);
   }
 
   async function handleCraft(recipeId) {
@@ -313,15 +309,8 @@ function Game({ user, initialGame, onSignedOut }) {
     ),
     arena: () => (
       <ArenaPage
-        game={game} selectedPack={selectedPack} revealingCard={revealingCard} walkoutCard={walkoutCard}
-        walkoutStage={walkoutStage} canRevealNext={canRevealNext} playerPoolReady={!busy}
+        game={game} selectedPack={selectedPack} revealingCard={revealingCard} canRevealNext={canRevealNext} playerPoolReady={!busy}
         onRevealNext={handleRevealNext} onRevealAll={handleRevealAll}
-        onSkipWalkout={() => {
-          playClickSfx(soundEnabled);
-          clearWalkoutTimers();
-          setWalkoutCard(null);
-          setWalkoutStage(0);
-        }}
         onSelectFeatured={(uid) => {
           playClickSfx(soundEnabled);
           setGame((prev) => ({ ...prev, opening: { ...prev.opening, featuredUid: uid } }));
@@ -375,6 +364,7 @@ function Game({ user, initialGame, onSignedOut }) {
         />
         <main className="game-stage-content">{pages[activePage]()}</main>
       </div>
+      {walkoutCards ? <Walkout cards={walkoutCards} soundEnabled={soundEnabled} onDone={() => setWalkoutCards(null)} /> : null}
       <ToastStack toasts={toasts} onDismiss={dismissToast} />
       {inspectedCard ? (
         <CardDetailModal

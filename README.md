@@ -31,6 +31,7 @@ Nếu MySQL có mật khẩu hoặc dùng cổng khác, sao chép `.env.example`
 | `npm run build` rồi `npm start` | Chạy bản hoàn chỉnh |
 | `npm test` | Kiểm thử trên database riêng `pack_sim_test` (tự tạo, tự xóa) |
 | `npm run sim` | Mô phỏng lời lỗ của từng gói, dùng khi chỉnh kinh tế trong SQL |
+| `npm run reset-password` | Liệt kê tài khoản và đặt lại mật khẩu khi quên |
 
 Mở <http://localhost:5173>.
 

@@ -5,13 +5,10 @@ export default function ArenaPage({
   game,
   selectedPack,
   revealingCard,
-  walkoutCard,
-  walkoutStage,
   canRevealNext,
   playerPoolReady,
   onRevealNext,
   onRevealAll,
-  onSkipWalkout,
   onSelectFeatured,
   onOpenPack,
   onNavigate,
@@ -35,48 +32,6 @@ export default function ArenaPage({
 
   return (
     <div className="page-view arena-page">
-      {/* Walkout Cinematic Overlay */}
-      {walkoutCard ? (
-        <div className={`walkout-overlay walkout-overlay--${walkoutCard.rarity.toLowerCase()}`} onClick={onSkipWalkout}>
-          <div className="walkout-beams" />
-          <div className="walkout-content" onClick={(e) => e.stopPropagation()}>
-            <div className="walkout-header-tag">
-              ✨ TÍN HIỆU WALKOUT · {rarityConfig[walkoutCard.rarity].label.toUpperCase()} ✨
-            </div>
-
-            {walkoutStage === 1 ? (
-              <div className="walkout-teaser-step">
-                <div className="walkout-teaser-label">QUỐC TỊCH</div>
-                <div className="walkout-teaser-value">{walkoutCard.nation}</div>
-              </div>
-            ) : null}
-
-            {walkoutStage === 2 ? (
-              <div className="walkout-teaser-step">
-                <div className="walkout-teaser-label">VỊ TRÍ & CÂU LẠC BỘ</div>
-                <div className="walkout-teaser-value">{walkoutCard.position}</div>
-                <div className="walkout-teaser-sub">{walkoutCard.club}</div>
-              </div>
-            ) : null}
-
-            {walkoutStage >= 3 ? (
-              <div className="walkout-reveal-step">
-                <div className="card-shell card-shell--walkout">
-                  <PlayerCard card={walkoutCard} size="large" />
-                </div>
-                <div className="walkout-value-banner">
-                  Định giá thị trường: <strong>{formatMoney(walkoutCard.value)}</strong>
-                </div>
-              </div>
-            ) : null}
-
-            <button type="button" className="btn-primary btn-lg walkout-skip-btn" onClick={onSkipWalkout}>
-              {walkoutStage >= 3 ? "Thu Nhận Cầu Thủ" : "Bỏ qua hiệu ứng →"}
-            </button>
-          </div>
-        </div>
-      ) : null}
-
       {opening ? (
         <>
           <div className="arena-main-grid">

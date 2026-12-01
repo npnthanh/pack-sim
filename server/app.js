@@ -10,7 +10,7 @@ import { HttpError, rateLimit, readCookie } from "./http.js";
 
 const COOKIE = "pack_sim_session";
 
-export async function createApp({ now, dev = false } = {}) {
+export async function createApp({ now, dev = false, authLimit: maxAuth = 20 } = {}) {
   const catalog = await loadCatalog();
   const game = createGameService(catalog, now);
   const catalogJson = JSON.stringify(publicCatalog(catalog));
@@ -60,7 +60,7 @@ export async function createApp({ now, dev = false } = {}) {
   const setCookie = (res, token) =>
     res.cookie(COOKIE, token, { httpOnly: true, sameSite: "lax", secure: config.secureCookie, maxAge: SESSION_MAX_AGE, path: "/" });
   const tokenOf = (req) => readCookie(req, COOKIE);
-  const authLimit = rateLimit({ max: 20, windowMs: 5 * 60000 });
+  const authLimit = rateLimit({ max: maxAuth, windowMs: 5 * 60000 });
 
   api.post("/auth/register", authLimit, async (req, res) => {
     const { token, user } = await register(game, req.body);

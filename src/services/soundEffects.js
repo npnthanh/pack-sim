@@ -109,20 +109,38 @@ export function playCardFlipSfx(rarity = "Common", enabled = true) {
   playTone({ freq: 240, endFreq: 380, type: "triangle", duration: 0.1, gain: 0.05 });
 }
 
-export function playWalkoutSfx(rarity = "Icon", enabled = true) {
+// Các nhịp của màn ra mắt thẻ xịn
+export function playWalkoutRumbleSfx(seconds, enabled = true) {
   if (!enabled) return;
-  // Dramatic bass impact + rising chord fanfare
-  playTone({ freq: 95, endFreq: 48, type: "sawtooth", duration: 0.55, gain: 0.11, delay: 0 });
-  const notes = rarity === "Mythic" ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [440, 554.37, 659.25, 880];
-  notes.forEach((note, index) => {
-    playTone({
-      freq: note,
-      endFreq: note * 1.02,
-      type: "triangle",
-      duration: 0.36,
-      gain: 0.085,
-      delay: 0.12 + index * 0.09
-    });
+  playTone({ freq: 38, endFreq: 74, type: "sawtooth", duration: seconds, gain: 0.09 });
+  [0.05, 0.5].forEach((delay) => playTone({ freq: 72, endFreq: 40, duration: 0.28, gain: 0.2, delay: delay * seconds }));
+}
+
+export function playWalkoutBeatSfx(step, enabled = true) {
+  if (!enabled) return;
+  playTone({ freq: 110, endFreq: 36, type: "sine", duration: 0.6, gain: 0.24 });
+  const root = [196, 233.08, 293.66][step];
+  [1, 1.5, 2].forEach((m) => playTone({ freq: root * m, type: "triangle", duration: 1.1, gain: 0.045, delay: 0.04 }));
+}
+
+export function playWalkoutChargeSfx(seconds, enabled = true) {
+  if (!enabled) return;
+  playTone({ freq: 70, endFreq: 620, type: "sawtooth", duration: seconds, gain: 0.05 });
+  playTone({ freq: 140, endFreq: 1240, type: "triangle", duration: seconds, gain: 0.05 });
+  // Nhịp trống dồn dần
+  for (let i = 0; i < 12; i += 1) {
+    const at = 1 - Math.pow(1 - i / 12, 1.7);
+    playTone({ freq: 160, endFreq: 70, type: "triangle", duration: 0.09, gain: 0.04 + i * 0.008, delay: seconds * at });
+  }
+}
+
+export function playWalkoutRevealSfx(rarity, enabled = true) {
+  if (!enabled) return;
+  playTone({ freq: 120, endFreq: 28, type: "sine", duration: 1.3, gain: 0.3 });
+  playTone({ freq: 900, endFreq: 60, type: "sawtooth", duration: 0.5, gain: 0.05 });
+  const notes = rarity === "Mythic" ? [261.63, 392, 523.25, 659.25, 783.99, 1046.5, 1318.5] : [220, 329.63, 440, 554.37, 659.25, 880];
+  notes.forEach((freq, i) => {
+    playTone({ freq, type: "triangle", duration: 2.2 - i * 0.1, gain: 0.06, delay: 0.1 + i * 0.1 });
   });
 }
 

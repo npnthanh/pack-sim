@@ -23,7 +23,7 @@ let seq = 0;
 
 before(async () => {
   await migrate(() => {});
-  server = http.createServer(await createApp({ now: () => clock }));
+  server = http.createServer(await createApp({ now: () => clock, authLimit: 1000 }));
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -274,4 +274,32 @@ test("CSP chặn mọi kết nối ra ngoài", async () => {
   const csp = (await fetch(`${base}/api/catalog`)).headers.get("content-security-policy");
   assert.match(csp, /connect-src 'self'(;|$)/);
   assert.match(csp, /script-src 'self'(;|$)/);
+});
+
+test("đặt lại mật khẩu: mật khẩu cũ và phiên cũ hết hiệu lực, dữ liệu giữ nguyên", async () => {
+  const { setPassword } = await import("../server/auth.js");
+  const call = client();
+  await call("/api/auth/register", { username: "quenmk", password: "matkhau123" });
+  await call("/api/game/packs/open", { packId: "rookie" });
+  await assert.rejects(setPassword("quenmk", "ngan"));
+  await assert.rejects(setPassword("khongco", "matkhaumoi1"));
+  await setPassword("quenmk", "matkhaumoi1");
+  assert.equal((await call("/api/me")).data.user, null);
+  assert.equal((await call("/api/auth/login", { username: "quenmk", password: "matkhau123" })).status, 401);
+  const { data } = await call("/api/auth/login", { username: "quenmk", password: "matkhaumoi1" });
+  assert.equal(data.game.money, 9500000);
+});
+
+test("giới hạn số lần thử đăng nhập mặc định", async () => {
+  const limited = http.createServer(await createApp());
+  await new Promise((resolve) => limited.listen(0, "127.0.0.1", resolve));
+  const url = `http://127.0.0.1:${limited.address().port}/api/auth/login`;
+  const statuses = [];
+  for (let i = 0; i < 21; i += 1) {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: "khongco", password: "sai" }) });
+    statuses.push(res.status);
+  }
+  limited.close();
+  limited.closeAllConnections();
+  assert.deepEqual([statuses[19], statuses[20]], [401, 429]);
 });
