@@ -201,7 +201,7 @@ await query(
 const players = await query(
   `SELECT p.*, n.name nation, ph.data photo, cu.data cutout, c.is_cutout shown_cutout, c.hash shown_hash, ph.hash photo_hash
    FROM players p JOIN nations n ON n.id = p.nation_id
-   JOIN player_images ph ON ph.player_id = p.id AND ph.variant = 'photo'
+   LEFT JOIN player_images ph ON ph.player_id = p.id AND ph.variant = 'photo'
    LEFT JOIN player_images cu ON cu.player_id = p.id AND cu.variant = 'cutout'
    LEFT JOIN player_images c ON c.player_id = p.id AND c.variant = 'card'
    ${only ? "WHERE p.name = ?" : ""} ORDER BY p.id`,
@@ -218,7 +218,7 @@ for (const [index, player] of players.entries()) {
       stats.unchanged += 1;
       continue;
     }
-    if (player.image_style === "photo") {
+    if (player.image_style === "photo" && player.photo) {
       await showPhoto(player);
       stats.photo += 1;
       continue;
@@ -228,6 +228,11 @@ for (const [index, player] of players.entries()) {
         const found = await findCutout(player, get);
         player.cutout_source_url = found?.url || "";
         await query("UPDATE players SET cutout_source_url = ? WHERE id = ?", [player.cutout_source_url, player.id]);
+      }
+      // Chưa có ảnh gốc thì chỉ dùng được ảnh render trên TheSportsDB.
+      if (!player.cutout_source_url && !player.photo) {
+        notes.push(`${player.name}: chưa có ảnh nào`);
+        continue;
       }
       const raw = player.cutout_source_url
         ? await sharp(Buffer.from(await (await get(player.cutout_source_url)).arrayBuffer())).ensureAlpha().png().toBuffer()
@@ -239,7 +244,7 @@ for (const [index, player] of players.entries()) {
     }
     const m = await measure(player.cutout);
     const problem = player.image_style === "cutout" ? null : looksLikePortrait(m);
-    if (problem) {
+    if (problem && player.photo) {
       notes.push(`${player.name}: ${problem}`);
       await showPhoto(player);
       stats.photo += 1;
