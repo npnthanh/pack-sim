@@ -3409,3 +3409,54 @@ button:disabled {
   35% { transform: translate(11px, -8px); }
   60% { transform: translate(-5px, 4px); }
 }
+
+/* ---------- Ảnh cầu thủ tách nền (kiểu thẻ game) ---------- */
+.prizm-slab { --photo-glow: 190, 214, 240; }
+.prizm-slab.rarity-rare { --photo-glow: 70, 190, 255; }
+.prizm-slab.rarity-elite { --photo-glow: 200, 120, 255; }
+.prizm-slab.rarity-icon { --photo-glow: 255, 196, 92; }
+.prizm-slab.rarity-mythic { --photo-glow: 255, 120, 200; }
+
+.prizm-card__photo-frame:has(.is-cutout-render.has-photo) {
+  background:
+    radial-gradient(ellipse 46% 52% at 50% 40%, rgba(var(--photo-glow), 0.75), rgba(var(--photo-glow), 0.18) 55%, transparent 78%),
+    repeating-conic-gradient(from 0deg at 50% 46%, rgba(var(--photo-glow), 0.14) 0 6deg, transparent 6deg 18deg),
+    linear-gradient(180deg, #17233b 0%, #070c18 100%);
+}
+
+.avatar--prizm.has-photo.is-cutout-render img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: saturate(1.08) contrast(1.04) drop-shadow(0 0 1px rgba(255, 255, 255, 0.55)) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.6));
+  transform-origin: 50% 100%;
+}
+
+.is-cutout-render.has-photo:not(.avatar--prizm) img {
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+/* Cờ và logo CLB ở màn ra mắt thẻ */
+.walkout__badge {
+  display: block;
+  margin: 0 auto;
+  object-fit: contain;
+  filter: drop-shadow(0 0 40px rgba(var(--glow), 0.75)) drop-shadow(0 16px 30px rgba(0, 0, 0, 0.7));
+}
+
+/* Giữ đúng tỷ lệ từng lá cờ (Thụy Sĩ vuông, Qatar dài...) */
+.walkout__badge--flag {
+  width: auto;
+  height: auto;
+  max-width: min(62vw, 400px);
+  max-height: min(34vh, 260px);
+  border-radius: 10px;
+  border: 3px solid rgba(var(--glow-2), 0.9);
+}
+
+.walkout__badge--crest {
+  width: min(52vw, 300px);
+  height: min(52vw, 300px);
+}

@@ -31,8 +31,8 @@ export function hydrateCatalog(catalog) {
 
 // Server chỉ gửi playerId; tên, CLB, ảnh... ghép từ catalog.
 export function toCard(card) {
-  const { name, nation, nationCode, club, position, face, aura, photoPosition, image, pullWeight } = playersById.get(card.playerId);
-  return { ...card, name, nation, nationCode, club, position, face, aura, photoPosition, image, pullWeight };
+  const { name, nation, nationCode, club, position, face, aura, photoPosition, image, pullWeight, flag, crest } = playersById.get(card.playerId);
+  return { ...card, name, nation, nationCode, club, position, face, aura, photoPosition, image, pullWeight, flag, crest };
 }
 
 export const suggestAskPrice = (card) => rules.suggestAskPrice(card, rarityConfig[card.rarity]);

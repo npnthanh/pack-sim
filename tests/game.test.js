@@ -24,6 +24,8 @@ let seq = 0;
 before(async () => {
   await migrate(() => {});
   server = http.createServer(await createApp({ now: () => clock, authLimit: 1000 }));
+  // Test kinh tế chạy mô phỏng vài giây: giữ kết nối lâu hơn để request kế tiếp không dùng lại socket đã đóng.
+  server.keepAliveTimeout = 60000;
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   base = `http://127.0.0.1:${server.address().port}`;
 });

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatMoney, rarityConfig } from "../engine/gameEngine";
-import { warmCards } from "../services/imageCache";
+import { warmCards, warmImages } from "../services/imageCache";
 import { playWalkoutBeatSfx, playWalkoutChargeSfx, playWalkoutRevealSfx, playWalkoutRumbleSfx } from "../services/soundEffects";
 import { PlayerCard } from "./PlayerCard";
 
@@ -38,6 +38,7 @@ export default function Walkout({ cards, soundEnabled, onDone }) {
 
   useEffect(() => {
     warmCards([card]);
+    warmImages([card.flag, card.crest]);
     const pace = mythic ? MYTHIC_SLOWDOWN : 1;
     let at = 0;
     timersRef.current = TIMELINE.map(([name, duration]) => {
@@ -70,10 +71,11 @@ export default function Walkout({ cards, soundEnabled, onDone }) {
     }
   }
 
+  // Quốc tịch và CLB chỉ hiện hình (cờ, logo); thiếu hình thì mới dùng chữ.
   const teasers = {
-    nation: ["QUỐC TỊCH", card.nation],
-    position: ["VỊ TRÍ", card.position],
-    club: ["CÂU LẠC BỘ", card.club === "Icon" ? "Huyền Thoại" : card.club]
+    nation: { image: card.flag, text: card.nation, kind: "flag" },
+    position: { text: card.position },
+    club: { image: card.crest, text: card.club === "Icon" ? "Huyền Thoại" : card.club, kind: "crest" }
   };
   const teaser = teasers[stage];
 
@@ -89,8 +91,11 @@ export default function Walkout({ cards, soundEnabled, onDone }) {
 
         {teaser ? (
           <div className="walkout__teaser" key={stage}>
-            <div className="walkout__label">{teaser[0]}</div>
-            <div className={`walkout__value ${teaser[1].length > 14 ? "walkout__value--long" : ""}`}>{teaser[1]}</div>
+            {teaser.image ? (
+              <img className={`walkout__badge walkout__badge--${teaser.kind}`} src={teaser.image} alt={teaser.text} />
+            ) : (
+              <div className={`walkout__value ${teaser.text.length > 14 ? "walkout__value--long" : ""}`}>{teaser.text}</div>
+            )}
             <div className="walkout__streak" />
           </div>
         ) : null}

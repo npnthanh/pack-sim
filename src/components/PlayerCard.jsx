@@ -54,7 +54,8 @@ export function Avatar({ card, className = "avatar" }) {
   return (
     <div
       className={`${className} ${showPhoto ? "has-photo" : ""} ${cutout ? "is-cutout-render" : "is-action-photo"}`}
-      style={{ background: showPhoto ? undefined : card.aura }}
+      // Ảnh tách nền ở ảnh nhỏ cần nền màu phía sau; trên thẻ thì nền là ánh sáng của khung.
+      style={{ background: !showPhoto || (cutout && isThumb) ? card.aura : undefined }}
     >
       {showPhoto ? (
         <img
@@ -64,7 +65,7 @@ export function Avatar({ card, className = "avatar" }) {
           decoding="sync"
           style={{
             objectPosition: cutout ? "center bottom" : card.photoPosition,
-            background: placeholder && !cutout ? `url("${placeholder}") center 12% / cover` : undefined
+            background: placeholder ? `url("${placeholder}") center ${cutout ? "bottom" : "12%"} / ${cutout ? "contain" : "cover"} no-repeat` : undefined
           }}
           onError={() => setFailedSrc(src)}
         />
